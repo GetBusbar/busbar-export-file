@@ -328,3 +328,49 @@ fn check_refuses_a_phase_it_does_not_know_through_the_door() {
     }
     close(instance);
 }
+/// An empty batch answers READY at once through the door: the host is never asked to append, and
+/// nothing is parked, even when the host would have answered PENDING.
+#[test]
+fn an_empty_batch_is_ready_without_an_append_through_the_door() {
+    APPENDS.with(|a| a.borrow_mut().clear());
+    // SAFETY: HostSlots consists of scalars and nullable function pointers.
+    let mut services: HostSlots = unsafe { std::mem::zeroed() };
+    services.size = size_of::<HostSlots>() as u32;
+    services.slots = SERVICES;
+    services.disk_append = Some(append);
+    let host = HostTables {
+        size: size_of::<HostTables>() as u32,
+        _reserved: 0,
+        ctx: HostCtx::NONE,
+        wake: None,
+        conns: std::ptr::null(),
+        services: &services,
+        io: std::ptr::null(),
+    };
+    let instance = open(&host);
+    NEXT.with(|n| *n.borrow_mut() = Next::Pend);
+    for flags in [0, FLAG_RESUME] {
+        let mut input: DeliverIn = blank_in();
+        input.head.op = export::slot::DELIVER;
+        input.head.size = size_of::<DeliverIn>() as u32;
+        input.head.ticket = TICKET;
+        input.head.flags = flags;
+        input.batch = blob(b"");
+        let mut out = head();
+        assert_eq!(
+            // SAFETY: the live instance and empty batch loan outlast this typed crossing.
+            unsafe {
+                ops().deliver.unwrap()(
+                    instance,
+                    (&input as *const DeliverIn).cast(),
+                    (&mut out as *mut OutHead).cast(),
+                )
+            }
+            .outcome(),
+            Outcome::Ready
+        );
+    }
+    assert!(APPENDS.with(|a| a.borrow().is_empty()));
+    NEXT.with(|n| *n.borrow_mut() = Next::Land);
+    close(instance);
+}

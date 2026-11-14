@@ -228,7 +228,7 @@ impl FileSink {
             if keep > 0 {
                 tracing::warn!(
                     diag = %RETENTION_FAILED,
-                    archive = %format!("{path}.{keep}"),
+                    archive = %format_args!("{path}.{keep}"),
                     "request-log archive retention cleanup failed; the archive series may exceed its `keep` limit"
                 );
             } else {
@@ -257,7 +257,7 @@ impl FileSink {
         }
         if rotation.rotated == DISK_ROTATED {
             if keep > 0 {
-                tracing::info!(path = %path, archive = %format!("{path}.1"), "request-log file rotated by rename");
+                tracing::info!(path = %path, archive = %format_args!("{path}.1"), "request-log file rotated by rename");
             } else {
                 tracing::info!(path = %path, "request-log file rotated by truncation");
             }
