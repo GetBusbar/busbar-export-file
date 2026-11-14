@@ -542,20 +542,18 @@ fn a_reload_replaces_an_explicit_keep_and_can_restore_the_default() {
     assert_eq!(s.keep(), 9);
 }
 
-/// The linked door advertises the settings accepted by the production lifecycle, including
+/// The door's Statement advertises the settings accepted by the production lifecycle, including
 /// nullable options, the u64 rotation limit and the sink's path/retention checks.
 #[test]
-#[allow(unsafe_code)]
 fn settings_schema_matches_lifecycle() {
-    use busbar_contract::abi::mechanism::{call::BLOB_JSON, door::Door};
-    // SAFETY: the linked door and its Statement/schema are static program data.
-    let statement = unsafe { &*Door::read_parts(crate::door::door()).statement };
-    let blob = &statement.settings_schema;
+    use crate::door::SETTINGS_SCHEMA;
+    use busbar_contract::abi::mechanism::call::BLOB_JSON;
+    let blob = &STATEMENT.settings_schema;
     assert_eq!(blob.fmt, BLOB_JSON);
     assert_eq!(blob.flags, 0);
-    assert!(!blob.ptr.is_null());
-    // SAFETY: this is the immutable schema published by the linked door above.
-    let bytes = unsafe { std::slice::from_raw_parts(blob.ptr, blob.len) };
+    assert_eq!(blob.ptr, SETTINGS_SCHEMA.as_ptr());
+    assert_eq!(blob.len, SETTINGS_SCHEMA.len());
+    let bytes = SETTINGS_SCHEMA;
     assert_eq!(bytes, include_bytes!("../../settings.schema.json"));
     let schema: serde_json::Value = serde_json::from_slice(bytes).expect("schema JSON");
     let validator = settings_profile::validator(&schema).expect("valid JSON Schema");

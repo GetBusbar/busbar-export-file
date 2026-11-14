@@ -27,9 +27,12 @@ pub(crate) const TAIL: Tail = tail(STREAMS, &[]);
 /// The module name an operator writes, as the alias the registry holds beside [`NAME`].
 pub(crate) const REWRITES: &[Rewrite] = &[alias(ALIAS)];
 
+/// The settings schema this plugin's Statement publishes.
+pub(crate) const SETTINGS_SCHEMA: &[u8] = include_bytes!("../settings.schema.json");
+
 /// This plugin's Statement: its name, version, in-flight bound, alias and stream.
 pub const STATEMENT: Statement = Statement {
-    settings_schema: Blob::json(include_bytes!("../settings.schema.json")),
+    settings_schema: Blob::json(SETTINGS_SCHEMA),
     kind_tail: (&TAIL as *const Tail).cast::<KindTailHead>(),
     rewrites: REWRITES.as_ptr(),
     rewrites_len: REWRITES.len(),
