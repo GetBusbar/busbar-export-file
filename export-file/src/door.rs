@@ -11,7 +11,6 @@ use std::task::Poll;
 use busbar_contract::abi::export::{self, CheckIn, CheckOut, DeliverIn, ExportStream, Tail};
 use busbar_contract::abi::mechanism::call::{Blob, OutHead, Outcome};
 use busbar_contract::abi::mechanism::door::{KindTailHead, Rewrite, Statement};
-use busbar_contract::abi::sdk::conn::ConnFailure;
 use busbar_contract::abi::sdk::door::{alias, statement};
 use busbar_contract::abi::sdk::export::{tail, NoScrape, NoServe, Quiet};
 use busbar_contract::abi::sdk::life::{Held, Refusal};
@@ -43,6 +42,9 @@ type State = Held<FileSink>;
 /// The error texts of the door's REFUSED answers: one per cause, so the host's line names why
 /// instead of a bare outcome.
 pub const NO_INSTANCE: &str = "no opened request-log-file instance";
+/// `deliver` on no ticket: `ConnFailure::NoTicket`'s text, borrowed as a `&'static str` (no `String` per
+/// refusal).
+pub const NO_TICKET: &str = "the call runs on no ticket and cannot pend";
 /// `check` at a phase this sink does not know.
 pub const UNKNOWN_PHASE: &str = "not a check phase this sink knows (limits or instances)";
 
@@ -75,7 +77,7 @@ impl SafeSlot for Deliver {
         // the batch could never land. REFUSED (deterministic, not retried) hands the drop to the
         // host's audited shed path; answering READY would claim delivery of a dropped batch.
         if instance.ticket().is_none() {
-            return out.fail(Refusal::refused(ConnFailure::NoTicket.to_string()));
+            return out.fail(Refusal::refused(NO_TICKET));
         }
 
         // Taken first, whatever the batch: a RESUME frees the ticket's parked slot.
