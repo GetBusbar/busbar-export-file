@@ -342,7 +342,7 @@ fn run(dropped: bool) -> Vec<(String, String)> {
         format!("{} {} {body:?}", answer(&c), frame.out.status_code),
     );
     let mut unique = leases.clone();
-    unique.sort_unstable();
+    unique.sort();
     unique.dedup();
     assert_eq!(unique.len(), leases.len());
     record("own leases", 0, "distinct=true".into());
