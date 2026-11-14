@@ -243,6 +243,36 @@ fn run(dropped: bool) -> Vec<(String, String)> {
             .any(|s| s.contains(want.as_str().unwrap())));
     }
     record("deliver", 1, answer(&c));
+    // A `deliver` on no ticket cannot pend, so the host's disk lane is never reached: REFUSED with
+    // the `NoTicket` text and no drop line of its own. The host's audited shed path reports the
+    // batch once; READY would claim delivery of lines that were never appended.
+    let mut input: DeliverIn = blank_in();
+    input.head = in_head();
+    input.stream = ExportStream::Logs as u8;
+    input.batch = blob(batch, BLOB_JSONL);
+    let c = p.call(export::slot::DELIVER, &mut Frame::new(input, out_head()));
+    assert_eq!(
+        (c.outcome, c.error.as_deref().map(String::from_utf8_lossy)),
+        (
+            Outcome::Refused,
+            Some(
+                busbar_contract::abi::sdk::conn::ConnFailure::NoTicket
+                    .to_string()
+                    .into()
+            )
+        ),
+        "deliver ticketless"
+    );
+    assert!(
+        !tape
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|s| s.contains("BUSBAR-707")),
+        "no drop line of its own"
+    );
+    record("deliver ticketless", 1, answer(&c));
     let mut leases = Vec::new();
     let input: InHead = in_head();
     let mut out: StatusOut = blank_out();
