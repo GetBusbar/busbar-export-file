@@ -45,3 +45,7 @@ workspace = true
 cdylib = ["BUSBAR_TEST_EXPORT_FILE_CDYLIB"]
 manifest = ["BUSBAR_TEST_EXPORT_FILE_MANIFEST"]
 declares = ["BUSBAR_TEST_EXPORT_FILE_DECLARES"]
+
+[[bench]]
+name = "deliver"
+harness = false

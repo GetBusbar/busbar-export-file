@@ -78,8 +78,15 @@ impl SafeSlot for Deliver {
             return out.fail(Refusal::refused(ConnFailure::NoTicket.to_string()));
         }
 
-        let issued_at = issued_at(instance.resume_value::<(Arc<str>, u32)>(), h.life());
+        // Taken first, whatever the batch: a RESUME frees the ticket's parked slot.
+        let parked = instance.resume_value::<(Arc<str>, u32)>();
         let batch: &[u8] = input.field(|i| &i.batch).bytes();
+        if batch.is_empty() {
+            // `append` answers an empty batch at once without the host, so no line ever names
+            // the pair: skip the snapshot (a lock and a reference count round trip).
+            return Outcome::Ready;
+        }
+        let issued_at = issued_at(parked, h.life());
         match h.life().append(h.host(), instance.ticket(), batch) {
             Poll::Pending => {
                 instance.park(issued_at);
