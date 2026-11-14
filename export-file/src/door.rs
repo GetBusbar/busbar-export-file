@@ -11,6 +11,7 @@ use std::task::Poll;
 use busbar_contract::abi::export::{self, CheckIn, CheckOut, DeliverIn, ExportStream, Tail};
 use busbar_contract::abi::mechanism::call::{Blob, OutHead, Outcome};
 use busbar_contract::abi::mechanism::door::{KindTailHead, Rewrite, Statement};
+use busbar_contract::abi::sdk::conn::ConnFailure;
 use busbar_contract::abi::sdk::door::{alias, statement};
 use busbar_contract::abi::sdk::export::{tail, NoScrape, NoServe, Quiet};
 use busbar_contract::abi::sdk::life::{Held, Refusal};
@@ -53,7 +54,8 @@ pub(crate) fn issued_at(parked: Option<(Arc<str>, u32)>, sink: &FileSink) -> (Ar
 
 /// `deliver`: the batch appended through the host's disk lane ([`FileSink::append`]), pending
 /// while the host appends; fire-and-forget, so READY whatever became of the line once the host
-/// answered ([`FileSink::settle_at`] raises what it reported, against the issued-at path).
+/// answered ([`FileSink::settle_at`] raises what it reported, against the issued-at path). A call on
+/// no ticket is REFUSED with the `NoTicket` text: its lines were never attempted.
 pub(crate) struct Deliver;
 
 impl SafeSlot for Deliver {
@@ -69,6 +71,12 @@ impl SafeSlot for Deliver {
         let Some(h) = instance.get() else {
             return out.fail(Refusal::refused(NO_INSTANCE));
         };
+        // Every delivery appends through the host's disk lane, and a ticketless call cannot pend, so
+        // the batch could never land. REFUSED (deterministic, not retried) hands the drop to the
+        // host's audited shed path; answering READY would claim delivery of a dropped batch.
+        if instance.ticket().is_none() {
+            return out.fail(Refusal::refused(ConnFailure::NoTicket.to_string()));
+        }
 
         // Taken first, whatever the batch: a RESUME frees the ticket's parked slot.
         let parked = instance.resume_value::<(Arc<str>, u32)>();
