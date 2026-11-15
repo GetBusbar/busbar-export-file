@@ -32,6 +32,10 @@ tracing = { workspace = true }
 # Builds the tests' settings and reads `declares.json`: tests only, so no shipped image carries it.
 serde_json = { workspace = true }
 
+# The one test dependency on the busbar tree: the safe test host. The contract's dev-only `test-seal`
+# is the caller binding a test `Host` is built on (`Host::new(test_caller_binding())`); the facade
+# names it a dev-dependency of the repository, not of itself.
+busbar-plugin-test = { workspace = true }
 busbar-contract = { workspace = true, features = ["test-seal"] }
 [lints]
 workspace = true

@@ -289,5 +289,9 @@ mod tests;
 mod door_tests;
 
 #[cfg(test)]
+#[path = "tests/door_host_tests.rs"]
+mod door_host_tests;
+
+#[cfg(test)]
 #[path = "loader_ownership_tests.rs"]
 mod loader_ownership_tests;

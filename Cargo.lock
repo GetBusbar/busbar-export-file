@@ -241,6 +241,7 @@ name = "busbar-export-file"
 version = "1.6.0"
 dependencies = [
  "busbar-contract",
+ "busbar-plugin-test",
  "serde",
  "serde_json",
  "tracing",
@@ -253,7 +254,6 @@ dependencies = [
  "busbar-contract",
  "busbar-export-file",
  "busbar-export-file-plugin",
- "busbar-plugin-loader",
  "busbar-plugin-test",
  "serde_json",
 ]

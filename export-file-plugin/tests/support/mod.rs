@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 //! The actual file-plugin artifact selected by the build lane.
 pub fn cdylib() -> std::path::PathBuf {
+    let name = format!(
+        "{}busbar_export_file_plugin{}",
+        std::env::consts::DLL_PREFIX,
+        std::env::consts::DLL_SUFFIX
+    );
     let path = if let Some(path) = std::env::var_os("BUSBAR_PLUGIN_CDYLIB") {
         let path = std::path::PathBuf::from(path);
         assert!(path.is_absolute(), "BUSBAR_PLUGIN_CDYLIB must be absolute");
@@ -11,7 +16,6 @@ pub fn cdylib() -> std::path::PathBuf {
         // over one an explicit `cargo build` uplifted into `<profile>/` earlier.
         let exe = std::env::current_exe().expect("test executable path");
         let deps = exe.parent().expect("test executable directory");
-        let name = busbar_plugin_loader::plugin_library_filename("busbar_export_file_plugin");
         let built = deps.join(&name);
         if built.is_file() {
             built

@@ -32,9 +32,9 @@ busbar-contract = { workspace = true }
 [dev-dependencies]
 # The conformance test opens this crate's own cdylib WITH its dropped-in door on (see `[features]`).
 busbar-export-file-plugin = { path = ".", features = ["dropped-in"] }
-# The conformance test loads the built cdylib and the linked door over the REAL loader — dev-only,
-# never in the shipped artifact. Same pinned rev, so one busbar source resolves.
-busbar-plugin-loader = { workspace = true , features = ["test-support"] }
+# The safe test host: loads the built cdylib and the linked door over the REAL loader and drives
+# them with no unsafe — dev-only, never in the shipped artifact. Same pinned rev, so one busbar
+# source resolves.
 busbar-plugin-test = { workspace = true }
 serde_json = { workspace = true }
 

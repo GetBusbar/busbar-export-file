@@ -3,27 +3,15 @@
 
 //! Both doors refuse unsupported scrape and serve operations with explanatory errors.
 
-use std::sync::Arc;
-
-use busbar_contract::abi::export::{self, ScrapeIn, ScrapeOut, ServeIn, ServeOut};
-use busbar_contract::abi::mechanism::call::{Blob, Outcome, BLOB_JSON};
-use busbar_contract::abi::mechanism::lifecycle::{slot as lc, OpenIn, OpenOut};
-use busbar_contract::abi::sdk::door::{blank_in, blank_out};
-use busbar_plugin_loader::dispatch::kinds::export::Export;
-use busbar_plugin_loader::dispatch::{
-    in_head, load_dropped, load_linked, out_head, Bind, ConnTable, DispatchConfig, Dispatcher,
-    Frame, LinkedRow, NoSink, Plugin,
-};
+use busbar_contract::abi::export::{self, ScrapeIn, ServeIn};
+use busbar_contract::abi::mechanism::call::Outcome;
+use busbar_plugin_test::{both, rendering_of, Called, Export, Host, Image, Loans, Opened};
 
 const SETTINGS: &[u8] = br#"{"path":"/x.jsonl"}"#;
 
-/// Locates this crate's built cdylib; a missing artifact is a failure, never a skip.
-mod support;
-use support::cdylib;
-
-fn row() -> LinkedRow {
-    let row = LinkedRow::of(busbar_export_file::door).expect("the linked door renders");
-    let statement = busbar_contract::abi::mechanism::rendering::read(&row.statement)
+fn row() {
+    let rendered = rendering_of(busbar_export_file::door).expect("the linked door renders");
+    let statement = busbar_contract::abi::mechanism::rendering::read(&rendered)
         .expect("the rendered statement reads");
     assert_eq!(statement.name, "busbar-export-file");
     assert_eq!(statement.version, env!("CARGO_PKG_VERSION"));
@@ -35,62 +23,37 @@ fn row() -> LinkedRow {
             String::new(),
         )]
     );
-    row
 }
 
 /// The door, linked or dropped in, opened on `SETTINGS`.
-fn opened(dropped: bool) -> (Arc<Dispatcher>, Plugin<Export>) {
-    let d = Arc::new(Dispatcher::new(
-        DispatchConfig::default(),
-        busbar_contract::services::test_caller_binding(),
-    ));
-    let bind = Bind {
-        instance: Arc::from("export.sibling"),
-        max_inflight_cap: 64,
-        sink: Arc::new(NoSink),
-        dispatcher: d.adopter(),
-        conns: ConnTable::Probe,
-    };
-    let p = if dropped {
-        load_dropped::<Export>(&cdylib(), &row().statement, bind).expect("the dropped door loads")
-    } else {
-        load_linked::<Export>(&row(), bind).expect("the linked door loads")
-    };
-    let mut input: OpenIn = blank_in();
-    input.head = in_head();
-    input.settings = Blob {
-        ptr: SETTINGS.as_ptr(),
-        len: SETTINGS.len(),
-        fmt: BLOB_JSON,
-        flags: 0,
-    };
-    input.generation = 1;
-    let mut out: OpenOut = blank_out();
-    out.head = out_head();
-    let called = p.call(lc::OPEN, &mut Frame::new(input, out));
-    assert_eq!(called.outcome, Outcome::Ready);
-    (d, p)
+fn opened(image: &str, img: Image<Export>) -> Opened<Export> {
+    row();
+    Host::new(busbar_contract::services::test_caller_binding())
+        .open(img, "export.sibling", SETTINGS)
+        .unwrap_or_else(|e| panic!("{image}: the door opens: {e:?}"))
 }
 
 /// The outcome and error text of `scrape` and of `serve`.
-fn answers(p: &Plugin<Export>) -> [(Outcome, Option<String>); 2] {
-    let text = |e: Option<&Vec<u8>>| e.map(|e| String::from_utf8_lossy(e).into_owned());
-    let mut input: ScrapeIn = blank_in();
-    input.head = in_head();
-    let mut out: ScrapeOut = blank_out();
-    out.head = out_head();
-    let mut f = Frame::new(input, out);
-    let scraped = p.call(export::slot::SCRAPE, &mut f);
-    assert_eq!(f.out.written, 0, "a refused scrape writes nothing");
-    let mut input: ServeIn = blank_in();
-    input.head = in_head();
-    let mut out: ServeOut = blank_out();
-    out.head = out_head();
-    let served = p.call(export::slot::SERVE, &mut Frame::new(input, out));
-    [
-        (scraped.outcome, text(scraped.error.as_ref())),
-        (served.outcome, text(served.error.as_ref())),
-    ]
+fn answers(t: &mut Opened<Export>) -> [(Outcome, Option<String>); 2] {
+    let text = |e: Option<&[u8]>| e.map(|e| String::from_utf8_lossy(e).into_owned());
+    let scraped = match t.call::<{ export::slot::SCRAPE }>(Loans::<ScrapeIn>::new()) {
+        Called::Ready(a) => {
+            assert_eq!(a.get(|o| o.written), 0, "a refused scrape writes nothing");
+            (a.outcome(), text(a.error()))
+        }
+        Called::Pending(p) => {
+            p.leak_loans();
+            panic!("scrape never answers SHORT");
+        }
+    };
+    let served = match t.call::<{ export::slot::SERVE }>(Loans::<ServeIn>::new()) {
+        Called::Ready(a) => (a.outcome(), text(a.error())),
+        Called::Pending(p) => {
+            p.leak_loans();
+            panic!("serve never answers SHORT");
+        }
+    };
+    [scraped, served]
 }
 
 #[test]
@@ -105,8 +68,12 @@ fn a_push_sink_refuses_scrape_and_serve_saying_why_through_both_doors() {
             Some(busbar_contract::abi::sdk::export::NO_ROUTE.to_string()),
         ),
     ];
-    for dropped in [false, true] {
-        let (_d, p) = opened(dropped);
-        assert_eq!(answers(&p), want, "dropped in: {dropped}");
-    }
+    both::<Export>(
+        "busbar_export_file_plugin",
+        busbar_export_file::door,
+        |image, img| {
+            let mut t = opened(image, img);
+            assert_eq!(answers(&mut t), want, "image: {image}");
+        },
+    );
 }

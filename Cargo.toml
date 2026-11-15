@@ -24,6 +24,11 @@ members = [
     "export-file-plugin",
 ]
 
+[workspace.metadata.busbar]
+# No feature of this workspace starts `test` or forwards to the contract's test-support, abi-scan or
+# test-seal, or to a loader or facade feature: the honest list is empty.
+test-only-features = []
+
 [workspace.package]
 edition = "2021"
 rust-version = "1.98"
@@ -54,7 +59,6 @@ large_futures = "deny"
 
 [workspace.dependencies]
 busbar-contract = { git = "https://github.com/GetBusbar/busbar", rev = "4bc1407507be84a986a9c4d2bd91c6060a27ce7c" }
-busbar-plugin-loader = { git = "https://github.com/GetBusbar/busbar", rev = "4bc1407507be84a986a9c4d2bd91c6060a27ce7c" }
 busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar", rev = "4bc1407507be84a986a9c4d2bd91c6060a27ce7c" }
 # busbar's root [workspace.dependencies], third-party rows, at 767e236d8b98e04805366b11dac31446d7723dba
 arc-swap = "1"

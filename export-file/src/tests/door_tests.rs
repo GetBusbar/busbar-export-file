@@ -1,49 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Concrete ABI crossings of the file sink; no test-kit runtime.
 use super::*;
-use crate::door::{REWRITES, STREAMS, TAIL};
 use crate::tests::{report, TICKET};
-use busbar_contract::abi::export::{
-    self, CheckIn, CheckOut, DeliverIn, ExportStream, Ops, ServeIn, ServeOut, Tail,
-    CHECK_PHASE_INSTANCES, CHECK_PHASE_LIMITS,
-};
+use busbar_contract::abi::export::{self, CheckIn, CheckOut, DeliverIn, Ops, CHECK_PHASE_LIMITS};
 use busbar_contract::abi::host::service::{
     DiskAppendIn, HostSlots, ServiceOut, DISK_APPEND_FAILED, SERVICES,
 };
 use busbar_contract::abi::mechanism::call::{
     Blob, InHead, OutHead, Outcome, RawOutcome, BLOB_JSON, FLAG_RESUME,
 };
-use busbar_contract::abi::mechanism::door::{Door, REWRITE_ALIAS};
+use busbar_contract::abi::mechanism::door::Door;
 use busbar_contract::abi::mechanism::lifecycle::{slot, OpenIn, OpenOut, RefreshIn};
 use busbar_contract::abi::mechanism::ticket::{HostCtx, HostTables};
 use busbar_contract::abi::sdk::door::{blank_in, blank_out};
 use std::cell::RefCell;
 use std::ffi::c_void;
-
-/// The Statement: the plugin's name and version, 1.5.5's in-flight bound, the module name as its
-/// alias, the `logs` stream and no route (a push-only sink).
-#[test]
-fn the_statement_states_the_sink() {
-    // SAFETY: the statement is static program data published by the linked door.
-    let statement = unsafe { &*Door::read_parts(door()).statement };
-    assert_eq!(
-        unsafe { std::slice::from_raw_parts(statement.name.ptr, statement.name.len) },
-        NAME.as_bytes()
-    );
-    assert_eq!(NAME, "busbar-export-file");
-    assert_eq!(STATEMENT.version.len, env!("CARGO_PKG_VERSION").len());
-
-    assert!(!STATEMENT.version.is_absent());
-    assert_eq!(STATEMENT.max_inflight, 64);
-    assert_eq!(STATEMENT.rewrites_len, 1);
-    assert_eq!(REWRITES[0].class, REWRITE_ALIAS);
-    assert_eq!(REWRITES[0].from.len, ALIAS.len());
-    assert_eq!(STREAMS, &[ExportStream::Logs as u8]);
-    assert_eq!(TAIL.streams_len, 1);
-    assert_eq!(TAIL.routes_len, 0);
-    assert!(TAIL.routes.is_null());
-    assert_eq!(TAIL.head.size as usize, size_of::<Tail>());
-}
 
 thread_local! {
     static APPENDS: RefCell<Vec<(String, Vec<u8>)>> = const { RefCell::new(Vec::new()) };
@@ -266,67 +237,6 @@ fn an_unopened_instance_is_refused_naming_its_cause_through_the_door() {
     // SAFETY: the error loan is read before the next crossing invalidates call capture.
     let error = unsafe { std::slice::from_raw_parts(out.head.error.ptr, out.head.error.len) };
     assert_eq!(error, NO_INSTANCE.as_bytes());
-}
-#[test]
-fn serve_is_refused_naming_no_route_through_the_door() {
-    let instance = open(std::ptr::null());
-    let mut input: ServeIn = blank_in();
-    input.head.op = export::slot::SERVE;
-    input.head.size = size_of::<ServeIn>() as u32;
-    let mut out: ServeOut = blank_out();
-    out.head.size = size_of::<ServeOut>() as u32;
-    assert_eq!(
-        // SAFETY: the live instance receives correctly sized ServeIn/ServeOut records.
-        unsafe {
-            ops().serve.unwrap()(
-                instance,
-                (&input as *const ServeIn).cast(),
-                (&mut out as *mut ServeOut).cast(),
-            )
-        }
-        .outcome(),
-        Outcome::Refused
-    );
-    // SAFETY: the error loan is read before the next crossing invalidates call capture.
-    let error = unsafe { std::slice::from_raw_parts(out.head.error.ptr, out.head.error.len) };
-    assert_eq!(
-        error,
-        busbar_contract::abi::sdk::export::NO_ROUTE.as_bytes()
-    );
-    close(instance);
-}
-#[test]
-fn check_refuses_a_phase_it_does_not_know_through_the_door() {
-    let instance = open(std::ptr::null());
-    for phase in [CHECK_PHASE_LIMITS, CHECK_PHASE_INSTANCES, 7] {
-        let mut input: CheckIn = blank_in();
-        input.head.op = export::slot::CHECK;
-        input.head.size = size_of::<CheckIn>() as u32;
-        input.phase = phase;
-        let mut out: CheckOut = blank_out();
-        out.head.size = size_of::<CheckOut>() as u32;
-        // SAFETY: the live instance receives correctly sized CheckIn/CheckOut records.
-        let outcome = unsafe {
-            ops().check.unwrap()(
-                instance,
-                (&input as *const CheckIn).cast(),
-                (&mut out as *mut CheckOut).cast(),
-            )
-        }
-        .outcome();
-        if phase == 7 {
-            assert_eq!(outcome, Outcome::Refused);
-            // SAFETY: error is read before the next crossing.
-            assert_eq!(
-                unsafe { std::slice::from_raw_parts(out.head.error.ptr, out.head.error.len) },
-                UNKNOWN_PHASE.as_bytes()
-            );
-        } else {
-            assert_eq!(outcome, Outcome::Ready);
-            assert_eq!(out.findings.len, 0);
-        }
-    }
-    close(instance);
 }
 /// An empty batch answers READY at once through the door: the host is never asked to append, and
 /// nothing is parked, even when the host would have answered PENDING.
