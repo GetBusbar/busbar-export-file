@@ -58,7 +58,7 @@ fn serve_is_refused_naming_no_route_through_the_door() {
             p.leak_loans();
             panic!("serve never answers SHORT");
         }
-    }
+    };
 }
 #[test]
 fn check_refuses_a_phase_it_does_not_know_through_the_door() {
