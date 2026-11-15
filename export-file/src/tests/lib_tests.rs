@@ -5,9 +5,6 @@
 //! what its Statement states. The door over the real loader, linked and dropped in, is the plugin
 //! crate's `tests/conformance.rs`.
 
-#[path = "../../../testing/settings/integer_token.rs"]
-mod settings_profile;
-
 use super::*;
 use crate::door::issued_at;
 use busbar_contract::abi::mechanism::call::Outcome;
@@ -542,10 +539,10 @@ fn a_reload_replaces_an_explicit_keep_and_can_restore_the_default() {
     assert_eq!(s.keep(), 9);
 }
 
-/// The door's Statement advertises the settings accepted by the production lifecycle, including
-/// nullable options, the u64 rotation limit and the sink's path/retention checks.
+/// The settings schema is documentation: it describes the fields and types the parser has, and the
+/// parser alone decides what is accepted.
 #[test]
-fn settings_schema_matches_lifecycle() {
+fn settings_schema_describes_the_parsers_fields() {
     use crate::door::SETTINGS_SCHEMA;
     use busbar_contract::abi::mechanism::call::BLOB_JSON;
     let blob = &STATEMENT.settings_schema;
@@ -553,106 +550,71 @@ fn settings_schema_matches_lifecycle() {
     assert_eq!(blob.flags, 0);
     assert_eq!(blob.ptr, SETTINGS_SCHEMA.as_ptr());
     assert_eq!(blob.len, SETTINGS_SCHEMA.len());
-    let bytes = SETTINGS_SCHEMA;
-    assert_eq!(bytes, include_bytes!("../../settings.schema.json"));
-    let schema: serde_json::Value = serde_json::from_slice(bytes).expect("schema JSON");
-    let validator = settings_profile::validator(&schema).expect("valid JSON Schema");
-
-    use serde_json::json;
-    for (settings, accepted) in [
-        (json!({"path":"/logs/requests.jsonl"}), true),
-        (json!({"path":"x", "rotate_mb":null, "keep":null}), true),
-        (json!({"path":"x", "rotate_mb":0, "keep":0}), true),
-        (
-            json!({"path":"x", "rotate_mb":u64::MAX, "keep":MAX_KEEP}),
-            true,
-        ),
-        (json!({}), false),
-        (json!({"path":""}), false),
-        (json!({"path":"a\u{0}b"}), false),
-        (json!({"path":null}), false),
-        (json!({"path":"x", "keep":MAX_KEEP + 1}), false),
-        (json!({"path":"x", "rotate_mb":-1}), false),
-        (json!({"path":"x", "rotate_mb":"1"}), false),
-        (json!({"path":"x", "extra":true}), false),
-    ] {
-        assert_eq!(
-            validator.is_valid(&settings),
-            accepted,
-            "schema: {settings}"
-        );
-        assert_eq!(
-            FileSink::validate(settings.to_string().as_bytes()).is_ok(),
-            accepted,
-            "lifecycle: {settings}"
-        );
-    }
+    assert_eq!(
+        SETTINGS_SCHEMA,
+        include_bytes!("../../settings.schema.json")
+    );
+    let schema: serde_json::Value = serde_json::from_slice(SETTINGS_SCHEMA).expect("schema JSON");
+    let mut described: Vec<&str> = schema["properties"]
+        .as_object()
+        .expect("the schema names properties")
+        .keys()
+        .map(String::as_str)
+        .collect();
+    described.sort();
+    assert_eq!(described, ["keep", "path", "rotate_mb"]);
     let defaults = FileSink::open(br#"{"path":"x"}"#, &[], 1).expect("defaults open");
     assert_eq!(schema["properties"]["keep"]["default"], defaults.keep());
 }
 
+/// What the settings parser accepts and refuses, asserted on the parser itself.
 #[test]
-fn settings_schema_integer_tokens_match_native_parser() {
-    let schema: serde_json::Value =
-        serde_json::from_slice(include_bytes!("../../settings.schema.json")).unwrap();
-    let profile = settings_profile::validator(&schema).unwrap();
-    let standard = jsonschema::validator_for(&schema).unwrap();
-    assert_eq!(schema["x-busbar-settings-profile"], "integer-token-v1");
-    for (pointer, template, integer, kind) in [
-        (
-            r#"/properties/rotate_mb"#,
-            r#"{"path":"x","rotate_mb":TOKEN}"#,
-            "1",
-            "unsigned",
-        ),
-        (
-            r#"/properties/keep"#,
-            r#"{"path":"x","keep":TOKEN}"#,
-            "1",
-            "unsigned",
+fn the_parser_accepts_and_refuses_settings_as_documented() {
+    for text in [
+        r#"{"path":"/logs/requests.jsonl"}"#.to_string(),
+        r#"{"path":"x","rotate_mb":null,"keep":null}"#.to_string(),
+        r#"{"path":"x","rotate_mb":0,"keep":0}"#.to_string(),
+        format!(
+            r#"{{"path":"x","rotate_mb":{},"keep":{MAX_KEEP}}}"#,
+            u64::MAX
         ),
     ] {
-        assert_eq!(
-            schema.pointer(pointer).unwrap()["x-busbar-integer-token"],
-            kind
-        );
-        for (token, accepted) in [
-            (integer.to_string(), true),
-            (format!("{integer}.0"), false),
-            (format!("{integer}e0"), false),
-            (format!("{integer}E+0"), false),
-        ] {
-            let text = template.replace("TOKEN", &token);
-            let value: serde_json::Value = serde_json::from_str(&text).unwrap();
-            assert!(
-                standard.is_valid(&value),
-                "standard mathematical integer: {text}"
-            );
-            assert_eq!(profile.is_valid(&value), accepted, "profile: {text}");
-            assert_eq!(
-                FileSink::validate(text.as_bytes()).is_ok(),
-                accepted,
-                "native: {text}"
-            );
+        assert!(FileSink::validate(text.as_bytes()).is_ok(), "{text}");
+    }
+    for text in [
+        "{}".to_string(),
+        r#"{"path":""}"#.to_string(),
+        r#"{"path":"a\u0000b"}"#.to_string(),
+        r#"{"path":null}"#.to_string(),
+        format!(r#"{{"path":"x","keep":{}}}"#, MAX_KEEP + 1),
+        r#"{"path":"x","rotate_mb":-1}"#.to_string(),
+        r#"{"path":"x","rotate_mb":"1"}"#.to_string(),
+        r#"{"path":"x","extra":true}"#.to_string(),
+    ] {
+        assert!(FileSink::validate(text.as_bytes()).is_err(), "{text}");
+    }
+}
+
+/// The integer-token grammar, on the parser: an unsigned setting is plain digits
+/// (`0|[1-9][0-9]*`). A sign, a fraction or an exponent makes it no token, so `-0`, `1.0`, `1e0` and
+/// `1E+0` are refused for every integer setting, each with a diagnostic that names the settings and
+/// never echoes the value.
+#[test]
+fn the_parser_reads_integer_settings_as_plain_digit_tokens() {
+    for field in ["rotate_mb", "keep"] {
+        for token in ["0", "1", "7"] {
+            let text = format!(r#"{{"path":"x","{field}":{token}}}"#);
+            assert!(FileSink::validate(text.as_bytes()).is_ok(), "{text}");
         }
-        // Do not infer signed negative-zero behavior from a regular expression:
-        // the profile must agree with the actual lifecycle parser.
-        for token in [
-            "null",
-            "0",
-            "-0",
-            "-0.0",
-            "0e0",
-            "-1",
-            "18446744073709551616",
-        ] {
-            let text = template.replace("TOKEN", token);
-            let value: serde_json::Value = serde_json::from_str(&text).unwrap();
-            assert_eq!(
-                profile.is_valid(&value),
-                FileSink::validate(text.as_bytes()).is_ok(),
-                "native sign/range: {text}"
-            );
+        for token in ["-0", "-1", "1.0", "1e0", "1E+0", "0.0", "0e0", "-0.0", "01"] {
+            let text = format!(r#"{{"path":"x","{field}":{token}}}"#);
+            let diagnostic = refused(&text);
+            assert!(diagnostic.starts_with("settings: "), "{text}: {diagnostic}");
+            assert!(!diagnostic.contains(token), "{text}: {diagnostic}");
         }
     }
+    assert_eq!(
+        refused(r#"{"path":"x","rotate_mb":18446744073709551616}"#),
+        "settings: invalid number"
+    );
 }

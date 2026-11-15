@@ -177,7 +177,6 @@ fn a_dropped_in_export_plugin_serves() {
     let mut child = Reap(
         Command::new(common::boot::exe())
             .env("BUSBAR_CONFIG", dir.join("config.yaml"))
-            .env("BUSBAR_PROVIDERS", dir.join("providers.yaml"))
             .env("MOCK_KEY", "x")
             .env("RUST_LOG", "warn")
             .stdout(log.try_clone().unwrap())
@@ -274,7 +273,6 @@ fn validate_reports_a_dropped_in_sinks_settings_errors_in_its_own_words() {
         Command::new(common::boot::exe())
             .arg("--validate")
             .env("BUSBAR_CONFIG", dir.join("config.yaml"))
-            .env("BUSBAR_PROVIDERS", dir.join("providers.yaml"))
             .env("MOCK_KEY", "x")
             .output()
             .expect("run busbar --validate")
