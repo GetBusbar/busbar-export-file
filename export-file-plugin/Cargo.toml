@@ -36,6 +36,10 @@ busbar-export-file-plugin = { path = ".", features = ["dropped-in"] }
 # them with no unsafe — dev-only, never in the shipped artifact. Same pinned rev, so one busbar
 # source resolves.
 busbar-plugin-test = { workspace = true }
+# Restored for tests/conformance.rs and tests/resume.rs, not yet ported to the safe test host: the SDK
+# rows they need (STH-ROWS-DELTA D-1a/D-1b lifecycle slots and typestate, D-6 submitted/cancel, D-7 issue,
+# D-8 frame/regrow) are not in the SDK yet. Remove with those ports.
+busbar-plugin-loader = { workspace = true, features = ["test-support"] }
 serde_json = { workspace = true }
 
 busbar-contract = { workspace = true, features = ["test-seal"] }

@@ -254,6 +254,7 @@ dependencies = [
  "busbar-contract",
  "busbar-export-file",
  "busbar-export-file-plugin",
+ "busbar-plugin-loader",
  "busbar-plugin-test",
  "serde_json",
 ]
