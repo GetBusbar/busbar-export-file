@@ -59,7 +59,9 @@ fn a_stream_the_sink_did_not_declare_is_refused() {
         export::STREAM_CONTENT,
         export::STREAM_COUNT,
     ] {
-        let fail = answer(7, stream, lines.as_bytes()).expect_err("only logs are carried");
+        let fail = answer(7, stream, lines.as_bytes())
+            .err()
+            .expect("only logs are carried");
         assert_eq!(fail.status(), Status::REFUSED, "stream {stream}");
         assert_eq!(fail.code(), R_INVALID, "stream {stream}");
     }
@@ -69,7 +71,9 @@ fn a_stream_the_sink_did_not_declare_is_refused() {
 fn a_batch_that_is_not_whole_records_is_refused_not_counted() {
     let lines = batch(&["{}", "{}"]);
     let cut = &lines.as_bytes()[..lines.len() - 3];
-    let fail = answer(7, export::STREAM_LOGS, cut).expect_err("a cut batch");
+    let fail = answer(7, export::STREAM_LOGS, cut)
+        .err()
+        .expect("a cut batch");
     assert_eq!(fail.status(), Status::REFUSED);
     assert_eq!(fail.code(), R_INVALID);
 }
