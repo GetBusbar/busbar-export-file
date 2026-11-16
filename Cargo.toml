@@ -59,8 +59,8 @@ large_futures = "deny"
 
 [workspace.dependencies]
 # Core's pin: min3/w1-a4b (the seven kinds as kind! blocks, plugin!, the stamp, the bridge, the safe test facade); the integrator re-pins to dev once W1-A4b (core !2518) is merged.
-busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar", rev = "72df8ad7de71fa0924440260b1336d305e33cab9" }
-busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar", rev = "72df8ad7de71fa0924440260b1336d305e33cab9" }
+busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar", rev = "f713454007ef02b08aa1e2d4b9691654a4e72eab" }
+busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar", rev = "f713454007ef02b08aa1e2d4b9691654a4e72eab" }
 # busbar's root [workspace.dependencies], third-party rows, at 767e236d8b98e04805366b11dac31446d7723dba
 arc-swap = "1"
 async-trait = "0.1"
@@ -162,6 +162,10 @@ ulid = "1"
 
 # Core's YAML forks (busbar Cargo.toml [patch.crates-io]): busbar-contract's yaml facade sets their
 # serde_yaml-compatibility options, and a patch is effective only at the consuming workspace root.
+[patch.'https://github.com/GetBusbar/busbar']
+# The one crypto backend busbar-crypto names by URL, taken from the same core commit as the pin.
+busbar-crypto-backend = { git = "https://github.com/GetBusbar/busbar.git", rev = "f713454007ef02b08aa1e2d4b9691654a4e72eab" }
+
 [patch.crates-io]
 aws-lc-sys = { git = "https://github.com/MattJackson/aws-lc-sys", rev = "3469edb189e0cc2fab40e88f551713a828a5d867" }
 jobserver = { git = "https://github.com/MattJackson/jobserver-rs", rev = "fbe3efc1acc11add04854cc093f97876e439e129" }
