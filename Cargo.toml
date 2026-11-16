@@ -58,9 +58,9 @@ large_stack_arrays = "deny"
 large_futures = "deny"
 
 [workspace.dependencies]
-# Core's pin: min3/w1-a4 (kind!, plugin!, the stamp, the bridge, the safe test facade); the integrator re-pins to dev.
-busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar", rev = "86f1ec3574b2cbdb9027647a16193e769b6febba" }
-busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar", rev = "86f1ec3574b2cbdb9027647a16193e769b6febba" }
+# Core's pin: min3/w1-a4b (the seven kinds as kind! blocks, plugin!, the stamp, the bridge, the safe test facade); the integrator re-pins to dev once W1-A4b (core !2518) is merged.
+busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar", rev = "72df8ad7de71fa0924440260b1336d305e33cab9" }
+busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar", rev = "72df8ad7de71fa0924440260b1336d305e33cab9" }
 # busbar's root [workspace.dependencies], third-party rows, at 767e236d8b98e04805366b11dac31446d7723dba
 arc-swap = "1"
 async-trait = "0.1"
