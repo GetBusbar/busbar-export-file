@@ -1,21 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The **request-log FILE sink as a droppable busbar plugin** — the `cdylib` a signed tarball of the
-//! sink carries (`kind: export`, alias `request-log-file`): the logic crate re-exported whole, and
-//! its door (`busbar_export_file::door`) exported as this image's ONE symbol, `busbar_plugin_door`
-//! (`export_door!`). The logic crate is `#![forbid(unsafe_code)]` and exports
-//! nothing, so a build that links it carries no door symbol. Pack it with `busbar-plugin-pack --kind
-//! export --alias request-log-file --declares-file export-file/declares.json`.
-//!
-//! This crate is `deny`, not `forbid`: the export macro's `#[unsafe(no_mangle)]` is the one
-//! reviewed exemption (a `forbid` cannot be lifted for it). No other `unsafe` exists here.
+//! The **request-log FILE sink as a droppable busbar plugin**: the `cdylib` a signed tarball of the sink
+//! carries (`kind: export`, alias `request-log-file`). The logic crate holds the plugin
+//! (`busbar_export_file::PLUGIN`); this crate exports it as the image's one symbol, `busbar_plugin`
+//! (`export!`). A build that links the logic crate registers `PLUGIN` and carries no symbol.
 
-#![forbid(unsafe_code)]
+pub use busbar_export_file::{FileSink, ERRORS, PLUGIN};
 
-pub use busbar_export_file::{door, ALIAS, DECLARES, MACRO_DOOR, NAME};
-
-// The exported door, behind `dropped-in` (the cdylib build only): the macro's `#[no_mangle]` symbol is
-// the one exemption.
+// The exported entry, behind `dropped-in` (the cdylib build only): a build that links this crate as a row,
+// alone or beside others, must carry no `busbar_plugin` symbol.
 #[cfg(feature = "dropped-in")]
-busbar_contract::export_door!(busbar_export_file::door);
+busbar_plugin_abi::export!(busbar_export_file::PLUGIN);

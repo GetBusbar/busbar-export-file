@@ -5,8 +5,8 @@
 #
 # One repo per plugin, every repo a twin: this workspace is exactly two crates, the logic (the rlib a
 # busbar build links) and the thin cdylib that packages it as a droppable `kind: export` plugin
-# (crate `busbar-export-file-plugin`). Its runtime busbar dependency is busbar-contract; busbar-plugin-loader
-# is dev-only for ordinary linked and dropped-in tests. All Git dependencies on
+# (crate `busbar-export-file-plugin`). Its runtime busbar dependency is busbar-plugin-abi; busbar-plugin-test
+# is dev-only (the safe test host and the conformance suites). All Git dependencies on
 # GetBusbar/busbar at the pin in `.busbar-ref`; no sibling-checkout path dependency ships in any manifest.
 #
 # THIRD-PARTY VERSIONS ARE THE FLEET'S, NOT THIS REPO'S. The table below is busbar's own root
@@ -23,6 +23,11 @@ members = [
     "export-file",
     "export-file-plugin",
 ]
+
+[workspace.metadata.busbar]
+# No feature of this workspace starts `test` or forwards to the contract's test-support, abi-scan or
+# test-seal, or to a loader or facade feature: the honest list is empty.
+test-only-features = []
 
 [workspace.package]
 edition = "2021"
@@ -53,8 +58,9 @@ large_stack_arrays = "deny"
 large_futures = "deny"
 
 [workspace.dependencies]
-busbar-contract = { git = "https://github.com/GetBusbar/busbar", rev = "4bc1407507be84a986a9c4d2bd91c6060a27ce7c" }
-busbar-plugin-loader = { git = "https://github.com/GetBusbar/busbar", rev = "4bc1407507be84a986a9c4d2bd91c6060a27ce7c" }
+# Core's pin: min3/w1-a4 (kind!, plugin!, the stamp, the bridge, the safe test facade); the integrator re-pins to dev.
+busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar", rev = "86f1ec3574b2cbdb9027647a16193e769b6febba" }
+busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar", rev = "86f1ec3574b2cbdb9027647a16193e769b6febba" }
 # busbar's root [workspace.dependencies], third-party rows, at 767e236d8b98e04805366b11dac31446d7723dba
 arc-swap = "1"
 async-trait = "0.1"
