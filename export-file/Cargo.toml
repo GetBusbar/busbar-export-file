@@ -5,41 +5,25 @@ version = "1.6.0"
 publish.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "The request-log FILE export sink (`module: request-log-file`): appends each request-log line as JSONL, rotating it at `rotate_mb` by rename and keeping 9 archives by default (`keep: 0` truncates in place, as 1.5.5 did). Every file act is performed by the host on the destination it opened for the operator's configured path; the sink never opens a path."
+description = "The request-log FILE export sink (`module: request-log-file`): answers APPEND to its core-bound destination and ACK for every line; core appends, rotates by rename and keeps the operator's `keep` archives. The sink never opens a path."
 license.workspace = true
 
 [lib]
-# rlib: THE LOGIC and its door. A build that LINKS this crate registers `door` as its compiled-in
-# row (no symbol is exported from here); the sibling `busbar-export-file-plugin` cdylib exports the
-# same door as `busbar_plugin_door`. One source, both doors (THE DESIGN §11.4).
+# rlib: THE LOGIC and its `PLUGIN` header. A build that LINKS this crate registers `PLUGIN` as its compiled-in
+# row (no symbol is exported from here); the sibling `busbar-export-file-plugin` cdylib exports the same header
+# as `busbar_plugin`. One source, both doors.
 crate-type = ["rlib"]
 
 [dependencies]
-# The ONE busbar crate a plugin names (#40: contract only; DECISIONS #84 merged the plugin SDK into it
-# as `busbar_contract::abi::sdk`, so a plugin's busbar closure is exactly busbar-contract). Pinned by
-# git rev to the busbar commit in `.busbar-ref`; a busbar build that links this crate `[patch]`es the
-# busbar git source to its own tree, so ONE copy of the contract links.
-busbar-contract = { workspace = true }
-# The sink's settings shape (`FileSettings`), parsed with the same serde the host's configuration
-# grammar uses so a settings error reads exactly as it always has. Not a busbar crate: it does not
-# widen this crate's busbar closure.
+# The ONE busbar crate a plugin names (IF §15.1); default features only (the host side is core's).
+busbar-plugin-abi = { workspace = true }
+# The bound bag's shape, parsed with the sanctioned JSON parser.
 serde = { workspace = true }
-# The sink's operator log lines, emitted with the catalogue's `diag` banner field exactly as they
-# always were; the door's call capture carries them to the instance's plugin log (THE DESIGN §11.2).
-tracing = { workspace = true }
+sonic-rs = { workspace = true }
 
 [dev-dependencies]
-# Builds the tests' settings and reads `declares.json`: tests only, so no shipped image carries it.
-serde_json = { workspace = true }
-
-# The one test dependency on the busbar tree: the safe test host. The contract's dev-only `test-seal`
-# is the caller binding a test `Host` is built on (`Host::new(test_caller_binding())`); the facade
-# names it a dev-dependency of the repository, not of itself.
+# The one test dependency on the busbar tree (IF §15.1b): the safe test host and the conformance suites.
 busbar-plugin-test = { workspace = true }
-busbar-contract = { workspace = true, features = ["test-seal"] }
+
 [lints]
 workspace = true
-
-# Owner test sources consumed only by the assembly test harness.
-[package.metadata.busbar.test-sources]
-root = "tests/root/mod.rs"

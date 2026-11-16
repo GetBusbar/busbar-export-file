@@ -33,7 +33,10 @@ fn a_batch_answers_append_to_the_bound_destination_then_ack_for_every_line() {
     assert_eq!(records[1].tag, export::tag::ACK);
     let (append, tail) = records[0].pod_tail::<AppendRec>().unwrap();
     assert_eq!(append.dest, 7);
-    assert!(tail.is_empty(), "an empty tail is the batch verbatim, with no copy through the plugin");
+    assert!(
+        tail.is_empty(),
+        "an empty tail is the batch verbatim, with no copy through the plugin"
+    );
     assert_eq!(records[0].body.len(), size_of::<AppendRec>());
     assert_eq!(records[1].pod::<Ack>().unwrap().accepted, 3);
 }

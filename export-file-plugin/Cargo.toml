@@ -9,48 +9,27 @@ description = "First-party signed kind:export plugin cdylib: the request-log FIL
 license.workspace = true
 
 [lib]
-# cdylib: the DROPPED-IN door (a signed tarball in `plugins/`). rlib: REQUIRED for `cargo test` to
-# emit the cdylib artifact the conformance test packs (a cdylib-only package builds a trivial test
-# harness and never produces the .so/.dylib — the store-postgres-plugin / store-mysql-plugin note).
+# cdylib: the DROPPED-IN image (a signed tarball in `plugins/`). rlib: required so the test run emits the
+# cdylib artifact the suites open through admit (`BUSBAR_PLUGIN_CDYLIB`).
 crate-type = ["cdylib", "rlib"]
 
 [features]
-# THE DROPPED-IN DOOR: `export_door!` emits the one C symbol `busbar_plugin_door`, and ONLY the
-# dropped-in cdylib may export it (compiled in = dropped in, one table: a busbar build that links
-# this crate as a row, alone or beside others, must carry no door symbol, or two doors in one
-# binary multiply define it under `lto = "fat"`). OFF by default; the dropped-in artifact is built
-# `cargo build --release -p busbar-export-file-plugin --features dropped-in`, and `cargo test` names this crate
-# below with it on so the cdylib the conformance test opens carries the door.
+# THE DROPPED-IN ENTRY: `export!` emits the one C symbol `busbar_plugin`, and ONLY the dropped-in cdylib may
+# export it (a busbar build that links this crate as a row must carry no entry symbol). OFF by default; CI's
+# release step builds the artifact with `--features dropped-in`.
 dropped-in = []
 
 [dependencies]
-# THE LOGIC, same repo: its `door` is the door this image exports.
+# THE LOGIC, same repo: its `PLUGIN` is the header this image exports.
 busbar-export-file = { path = "../export-file" }
-# `export_door!`, the macro that emits the image's one symbol. Same pinned rev as the logic crate's.
-busbar-contract = { workspace = true }
+# `export!`, the macro that emits the image's one symbol. Same pin as the logic crate's.
+busbar-plugin-abi = { workspace = true }
 
 [dev-dependencies]
-# The conformance test opens this crate's own cdylib WITH its dropped-in door on (see `[features]`).
+# The suites open this crate's own cdylib WITH the entry on.
 busbar-export-file-plugin = { path = ".", features = ["dropped-in"] }
-# The safe test host: loads the built cdylib and the linked door over the REAL loader and drives
-# them with no unsafe — dev-only, never in the shipped artifact. Same pinned rev, so one busbar
-# source resolves.
+# The safe test host and the conformance suites; the only busbar dev-dependency (IF §15.1b).
 busbar-plugin-test = { workspace = true }
-# Restored for tests/conformance.rs and tests/resume.rs, not yet ported to the safe test host: the SDK
-# rows they need (STH-ROWS-DELTA D-1a/D-1b lifecycle slots and typestate, D-6 submitted/cancel, D-7 issue,
-# D-8 frame/regrow) are not in the SDK yet. Remove with those ports.
-busbar-plugin-loader = { workspace = true, features = ["test-support"] }
-serde_json = { workspace = true }
 
-busbar-contract = { workspace = true, features = ["test-seal"] }
 [lints]
 workspace = true
-
-[package.metadata.busbar.test-artifacts]
-cdylib = ["BUSBAR_TEST_EXPORT_FILE_CDYLIB"]
-manifest = ["BUSBAR_TEST_EXPORT_FILE_MANIFEST"]
-declares = ["BUSBAR_TEST_EXPORT_FILE_DECLARES"]
-
-[[bench]]
-name = "deliver"
-harness = false

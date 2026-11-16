@@ -11,7 +11,8 @@ use busbar_plugin_test::fake_needs::FakeNeeds;
 use busbar_plugin_test::suites::{self, MigrateExpect};
 
 /// What an operator writes today, in operator form: core binds `path`, `rotate_mb` and `keep` to `{"$dest": n}`.
-const OPERATOR_BAG: &[u8] = br#"{"path": "/var/log/busbar/requests.jsonl", "rotate_mb": 64, "keep": 9}"#;
+const OPERATOR_BAG: &[u8] =
+    br#"{"path": "/var/log/busbar/requests.jsonl", "rotate_mb": 64, "keep": 9}"#;
 
 #[test]
 fn the_export_suite() {
