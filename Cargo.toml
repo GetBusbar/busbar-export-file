@@ -61,8 +61,8 @@ large_futures = "deny"
 
 [workspace.dependencies]
 # Shared SDK source candidate; exact producer/artifact qualification is coordinated separately.
-busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar.git", rev = "ed61434645f1b1e48519acccd74258bb88c0f9ca" }
-busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar.git", rev = "ed61434645f1b1e48519acccd74258bb88c0f9ca" }
+busbar-plugin-abi = { git = "https://github.com/GetBusbar/busbar.git", rev = "fbd8be53ccfe447f7b6e07882105a5936eb6e648" }
+busbar-plugin-test = { git = "https://github.com/GetBusbar/busbar.git", rev = "fbd8be53ccfe447f7b6e07882105a5936eb6e648" }
 # busbar's root [workspace.dependencies], third-party rows, at 767e236d8b98e04805366b11dac31446d7723dba
 arc-swap = "1"
 async-trait = "0.1"
@@ -166,7 +166,7 @@ ulid = "1"
 # serde_yaml-compatibility options, and a patch is effective only at the consuming workspace root.
 [patch.'https://github.com/GetBusbar/busbar']
 # The one crypto backend busbar-crypto names by URL, taken from the same core commit as the pin.
-busbar-crypto-backend = { git = "https://github.com/GetBusbar/busbar.git", rev = "ed61434645f1b1e48519acccd74258bb88c0f9ca", version = "=1.6.0" }
+busbar-crypto-backend = { git = "https://github.com/GetBusbar/busbar.git", rev = "fbd8be53ccfe447f7b6e07882105a5936eb6e648", version = "=1.6.0" }
 
 [patch.crates-io]
 # BEGIN RENDERED by `busbar-release plugin heal` from GetBusbar/busbar 0f85eef946795eca9cb7a9482bfda9a5a97e2fde Cargo.toml [patch.crates-io], the rows this Cargo.lock reaches; a hand edit inside is overwritten
