@@ -14,12 +14,8 @@ use busbar_plugin_abi::fail::{refused::R_CONFIG, Fail};
 /// The destination handle in a bound bag. Anything else, including an operator bag core never bound, is
 /// REFUSED R_CONFIG; the text names the shape, never the bytes (an unbound bag could hold a path).
 pub(crate) fn dest(bag: &[u8]) -> Result<u32, Fail> {
-    read(bag).ok_or_else(|| {
-        Fail::refused_because(
-            R_CONFIG,
-            r#"settings: expected exactly {"$dest": n}, n in 1..=65535"#,
-        )
-    })
+    const SHAPE: &str = r#"settings: expected exactly {"$dest": n}, n in 1..=65535"#;
+    read(bag).ok_or_else(|| Fail::refused_because(R_CONFIG, SHAPE))
 }
 
 /// `{"$dest": n}` and nothing else, read as bytes so the image links no JSON library for one handle: the three
@@ -42,9 +38,6 @@ fn read(bag: &[u8]) -> Option<u32> {
 
 /// `bytes` past its leading JSON white space.
 fn spaces(bytes: &[u8]) -> &[u8] {
-    let n = bytes
-        .iter()
-        .take_while(|b| matches!(b, b' ' | b'\t' | b'\n' | b'\r'))
-        .count();
+    let n = bytes.iter().take_while(|b| b" \t\n\r".contains(*b)).count();
     &bytes[n..]
 }
