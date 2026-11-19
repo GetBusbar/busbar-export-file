@@ -13,6 +13,8 @@ use crate::config::dest;
 fn a_bound_destination_is_read() {
     assert_eq!(dest(br#"{"$dest": 1}"#).unwrap(), 1);
     assert_eq!(dest(br#"{"$dest":65535}"#).unwrap(), 65_535);
+    // JSON's own white space, anywhere it may stand.
+    assert_eq!(dest(b" \t\r\n{ \"$dest\" \n:\t7 }\r\n").unwrap(), 7);
 }
 
 #[test]
@@ -24,6 +26,23 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         br#"{"$dest": -1}"#,
         br#"{"$dest": "3"}"#,
         br#"{"$dest": 1.5}"#,
+        // not a plain JSON integer in range: a leading zero, a sign, a fraction, an exponent, too long
+        br#"{"$dest": 01}"#,
+        br#"{"$dest": +1}"#,
+        br#"{"$dest": 1.0}"#,
+        br#"{"$dest": 1e0}"#,
+        br#"{"$dest": 99999999999999999999}"#,
+        br#"{"$dest": }"#,
+        // not one whole object: cut short, bytes after it, a second member, white space JSON does not have
+        br#"{"$dest": 1"#,
+        br#"{"$dest": 1} x"#,
+        br#"{"$dest": 1}{"$dest": 1}"#,
+        br#"{"$dest": 1, "$dest": 2}"#,
+        b"\x0c{\"$dest\": 1}",
+        b"{\"$dest\":\xc2\xa01}",
+        // the member name is matched as core writes it, never unescaped
+        br#"{"$dest": 1}"#,
+        br#"{"$DEST": 1}"#,
         // an operator bag core never bound: the path must not reach the plugin
         br#"{"path": "/var/log/busbar/requests.jsonl"}"#,
         // a bound handle with another key beside it

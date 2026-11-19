@@ -301,8 +301,6 @@ version = "1.6.0"
 dependencies = [
  "busbar-plugin-abi",
  "busbar-plugin-test",
- "serde",
- "sonic-rs",
 ]
 
 [[package]]

@@ -17,9 +17,6 @@ crate-type = ["rlib"]
 [dependencies]
 # The ONE busbar crate a plugin names (IF §15.1); default features only (the host side is core's).
 busbar-plugin-abi = { workspace = true }
-# The bound bag's shape, parsed with the sanctioned JSON parser.
-serde = { workspace = true }
-sonic-rs = { workspace = true }
 
 [dev-dependencies]
 # The one test dependency on the busbar tree (IF §15.1b): the safe test host and the conformance suites.
