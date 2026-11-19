@@ -39,6 +39,8 @@ fn a_batch_answers_append_to_the_bound_destination_then_ack_for_every_line() {
     );
     assert_eq!(records[0].body.len(), size_of::<AppendRec>());
     assert_eq!(records[1].pod::<Ack>().unwrap().accepted, 3);
+    // The Reply is made at exactly this size, so the largest answer never grows it.
+    assert_eq!(reply.len(), crate::deliver::ANSWER);
 }
 
 #[test]
