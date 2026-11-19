@@ -40,8 +40,8 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         br#"{"$dest": 1, "$dest": 2}"#,
         b"\x0c{\"$dest\": 1}",
         b"{\"$dest\":\xc2\xa01}",
-        // the member name is matched as core writes it, never unescaped
-        br#"{"$dest": 1}"#,
+        // the member name is matched as core writes it, never unescaped (`\x5c` is the backslash of a `\u` escape)
+        b"{\"\x5cu0024dest\": 1}",
         br#"{"$DEST": 1}"#,
         // an operator bag core never bound: the path must not reach the plugin
         br#"{"path": "/var/log/busbar/requests.jsonl"}"#,
