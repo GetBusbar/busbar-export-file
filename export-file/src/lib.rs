@@ -40,8 +40,7 @@ pub struct FileSink {
 
 impl Open for FileSink {
     async fn open(_h: &'static Host, config: ChainBytes) -> Result<Self, Fail> {
-        let dest = config.with(config::dest)?;
-        Ok(Self { dest })
+        config.with(config::dest).map(|dest| Self { dest })
     }
 
     /// A file's custody is always ACCEPTED (the disk lane does not sync), so that is the instance's ceiling.
