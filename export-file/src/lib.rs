@@ -75,9 +75,12 @@ impl Export for FileSink {
         stream: u32,
         _delivery: u64,
         _attempt: u32,
-        batch: ChainBytes,
+        lines: u32,
+        _batch: ChainBytes,
     ) -> Result<Reply, Fail> {
-        batch.with(|lines| deliver::answer(self.dest, stream, lines))
+        // Core appends the batch itself (APPEND with an empty tail) and states its line count on the call, so the
+        // batch is never read here.
+        deliver::answer(self.dest, stream, lines)
     }
 }
 
