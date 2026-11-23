@@ -12,7 +12,7 @@
 
 #![forbid(unsafe_code)]
 
-use busbar_plugin_abi::export::{self, CustodyRec, FamilyRec};
+use busbar_plugin_abi::export::{self, CustodyRec};
 use busbar_plugin_abi::fail::Fail;
 use busbar_plugin_abi::host::Host;
 use busbar_plugin_abi::need::ChainBytes;
@@ -31,12 +31,6 @@ pub const ERRORS: &[u16] = &[7073, 7074, 7075, 7076, 7077];
 
 /// The streams this sink carries, one `u8` STREAM_* id each, ascending (D_STREAMS): the request log.
 const STREAMS: &[u8] = &[export::STREAM_LOGS as u8];
-
-/// The one metric family this sink owns on core's recorder (D_METRIC_FAMILY, D287): core describes it from
-/// here and keeps no catalogue row of its own for it.
-const LOGS_DROPPED: &str = "busbar_file_logs_dropped_total";
-const LOGS_DROPPED_HELP: &str =
-    "Request-log file appends shed because the sink's bounded in-flight append pool was saturated";
 
 /// One opened instance: the destination handle core bound for it.
 #[derive(Debug)]
@@ -70,17 +64,6 @@ impl Open for FileSink {
             .schema(DEST_SCHEMA)
             .dest_path("")
             .item(export::tag::D_STREAMS, STREAMS)
-            .item_pod_nested(
-                export::tag::D_METRIC_FAMILY,
-                &FamilyRec {
-                    kind: export::FAMILY_COUNTER,
-                    _r: 0,
-                },
-                |n| {
-                    n.put_text(export::tag::M_NAME, LOGS_DROPPED)?;
-                    n.put_text(export::tag::M_HELP, LOGS_DROPPED_HELP)
-                },
-            )
             .errors(ERRORS);
     }
 }
