@@ -4,11 +4,11 @@
 //! The **request-log FILE sink** (`module: request-log-file`, kind `export`) on the MIN-3 plugin interface.
 //!
 //! The sink never opens a path. It declares its whole settings bag a destination (`dest_path("")`), so core
-//! binds the operator's `path`, `rotate_mb` and `keep` and hands the plugin `{"$dest": n}`. Each `deliver`
-//! answers APPEND to that destination (empty tail: the batch verbatim) and ACK for every line; core appends on
-//! its disk lane, rotating by rename and keeping `keep` archives, and owns the open, append and rotate failure
-//! audit. One `plugin!` line, one `impl Open`, one `impl Export`; the thin `busbar-export-file-plugin` cdylib
-//! carries the `export!` line.
+//! binds the operator's `path`, `rotate_mb` and `keep` and hands the plugin `{"$dest": n}`. For a nonempty
+//! batch, `deliver` returns APPEND to that destination with an empty tail and ACK for the line count. For an
+//! empty batch it returns only ACK for zero lines. Core writes the original batch on its disk lane and owns
+//! rotation, retention and file error handling. This crate defines one `plugin!` line, one `impl Open` and
+//! one `impl Export`. The thin `busbar-export-file-plugin` cdylib carries the `export!` line.
 
 #![forbid(unsafe_code)]
 
