@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The sink's one settings shape. The sink declares `dest_path("")` (the whole bag is the destination), so core
-//! binds the operator's `{path, rotate_mb?, keep?}` to its `DestDef` and the plugin is handed
-//! `{"$dest": n}` and nothing else (IF §12.7, §12.21). The path's admission, `rotate_mb`, `keep` and every
-//! open, append and rotate failure are core's; the sink never sees them.
+//! The sink declares `dest_path("")` for the whole settings bag. Core binds the operator's
+//! `{path, rotate_mb?, keep?}` to its `DestDef` and hands the plugin `{"$dest": n}` (IF §12.7, §12.21).
+//! Core admits the path, applies `rotate_mb` and `keep`, and handles failures when opening, appending
+//! or rotating the file.
 //!
-//! No older shape exists to convert: 1.5.x's bag is the very grammar `DestDef` takes, so a bag from any
-//! release reaches `open` already bound, canonical, and `Open::settled` has nothing to write back.
+//! A valid bound bag is already canonical, so `Open::settled` leaves the settings as they are. Core may
+//! reject legacy settings that fail destination admission before calling `open`.
 
 use busbar_plugin_abi::fail::{refused::R_CONFIG, Fail};
 

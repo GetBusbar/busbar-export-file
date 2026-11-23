@@ -21,10 +21,11 @@ at the pin); change them there, not here.
 
 ## This repo tests itself against busbar
 
-Internal CI tests against the commit in `.busbar-ref`. It runs formatting,
-strict Clippy, dependency checks and this repository's ordinary Rust tests. The tests load the
-actual linked door and the freshly built library through the public plugin loader. CI exports the
-absolute library path as `BUSBAR_PLUGIN_CDYLIB`; a missing library fails the tests.
+Internal CI tests against the commit in `.busbar-ref`. It runs formatting, strict Clippy,
+dependency checks and this repository's ordinary Rust tests. CI separately builds the dropped-in
+library and exports its absolute path as `BUSBAR_PLUGIN_CDYLIB`. At core pin `03078d64`, the
+`busbar-plugin-test` suites exercise linked admission even with this variable set, leaving the
+exported `busbar_plugin` entry outside their coverage.
 
 Keep product assertions in this repository. Exercise both actual loading paths and retain negative
 cases that distinguish a refused input or failed operation from success. There is no shared kind

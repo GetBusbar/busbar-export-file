@@ -5,7 +5,7 @@ version = "1.6.0"
 publish.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "The request-log FILE export sink (`module: request-log-file`): answers APPEND to its core-bound destination and ACK for every line; core appends, rotates by rename and keeps the operator's `keep` archives. The sink never opens a path."
+description = "The request-log file export sink (`module: request-log-file`). The sink answers APPEND for nonempty batches and ACKs the line count. Core opens the configured path, appends and rotates according to the destination settings."
 license.workspace = true
 
 [lib]

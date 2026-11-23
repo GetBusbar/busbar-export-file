@@ -27,6 +27,11 @@ Keep the `request-log-file` module alias when upgrading from 1.5.5. In the
 - `rotate_mb` sets the rotation threshold in MiB and defaults to `64`. A value of `0` rotates an existing file before every append.
 - `keep` sets the number of archives (`<path>.1` through `<path>.<keep>`). It defaults to `9` and accepts up to `64`. Set `keep: 0` to truncate the file in place on rotation, as in 1.5.5.
 
+Earlier configurations accepted explicit `null` for `keep` and `rotate_mb`. Core now requires an
+unsigned integer when either setting is present. Remove `keep: null` to use the default of `9`.
+Omitting `rotate_mb` now selects a 64 MiB threshold. Previously, omission or `null` disabled
+rotation.
+
 ## Build
 
 ```bash
