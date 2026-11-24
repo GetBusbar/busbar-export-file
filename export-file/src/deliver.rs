@@ -14,10 +14,10 @@ use busbar_plugin_abi::export::{self, Ack, AppendRec};
 use busbar_plugin_abi::fail::{refused::R_INVALID, Fail};
 use busbar_plugin_abi::records::{RecHead, Reply, Writer};
 
-/// The whole answer's size, APPEND then ACK: the Reply is one block of exactly this (one that grows starts at
-/// 256 bytes).
-pub(crate) const ANSWER: usize =
-    2 * size_of::<RecHead>() + size_of::<AppendRec>() + size_of::<Ack>();
+const ACK_SIZE: usize = size_of::<RecHead>() + size_of::<Ack>();
+
+/// The nonempty batch answer's size, APPEND then ACK.
+pub(crate) const ANSWER: usize = size_of::<RecHead>() + size_of::<AppendRec>() + ACK_SIZE;
 
 /// The answer for a batch of `lines` lines on `stream`, bound to `dest`. The batch itself is core's to append
 /// and is not an input: the count is the one core stated on the call.
@@ -29,10 +29,13 @@ pub(crate) fn answer(dest: u32, stream: u32, lines: u32) -> Result<Reply, Fail> 
             "this sink carries only the logs stream",
         ));
     }
-    let mut reply = Reply::with_capacity(ANSWER);
-    if lines > 0 {
+    let mut reply = if lines == 0 {
+        Reply::with_capacity(ACK_SIZE)
+    } else {
+        let mut reply = Reply::with_capacity(ANSWER);
         reply.put_pod(export::tag::APPEND, &AppendRec { dest, _r: 0 })?;
-    }
+        reply
+    };
     reply.put_pod(
         export::tag::ACK,
         &Ack {
