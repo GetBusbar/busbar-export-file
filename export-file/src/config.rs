@@ -26,14 +26,18 @@ fn read(bag: &[u8]) -> Option<u32> {
     for token in [&b"{"[..], br#""$dest""#, b":"] {
         rest = spaces(rest).strip_prefix(token)?;
     }
-    let rest = spaces(rest);
-    let (digits, rest) = rest.split_at(rest.iter().take_while(|b| b.is_ascii_digit()).count());
-    let n = digits.iter().try_fold(0u16, |n, digit| {
-        n.checked_mul(10)?.checked_add(u16::from(digit - b'0'))
-    })?;
-    let closed = spaces(spaces(rest).strip_prefix(b"}")?).is_empty();
     // A JSON integer has no leading zero and 0 is not a handle, so `n` never starts with `0`.
-    (closed && digits.first().is_some_and(|first| *first != b'0')).then_some(u32::from(n))
+    let [first @ b'1'..=b'9', tail @ ..] = spaces(rest) else {
+        return None;
+    };
+    let mut n = u16::from(*first - b'0');
+    let mut rest = tail;
+    while let [digit @ b'0'..=b'9', tail @ ..] = rest {
+        n = n.checked_mul(10)?.checked_add(u16::from(*digit - b'0'))?;
+        rest = tail;
+    }
+    let tail = spaces(rest).strip_prefix(b"}")?;
+    spaces(tail).is_empty().then_some(u32::from(n))
 }
 
 /// `bytes` past its leading JSON white space.
