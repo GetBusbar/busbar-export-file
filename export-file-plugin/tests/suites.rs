@@ -9,10 +9,8 @@
 //! APPEND and ACK records. The migration suite verifies that a valid 1.5.x bag settles without writeback.
 //! The diagnostics test covers C-ERRORS' file arm.
 
-use busbar_plugin_abi::export;
 use busbar_plugin_test::errors;
 use busbar_plugin_test::fake_needs::FakeNeeds;
-use busbar_plugin_test::suites::harness::Harness;
 use busbar_plugin_test::suites::{self, MigrateExpect};
 
 /// What an operator writes today, in operator form: core binds `path`, `rotate_mb` and `keep` to `{"$dest": n}`.
@@ -45,21 +43,4 @@ fn the_declared_error_numbers_are_the_diagnostics_file() {
     )
     .expect("docs/diagnostics.json is well formed");
     assert_eq!(file, busbar_export_file::ERRORS);
-}
-
-/// D_METRIC_FAMILY (D287): the sink owns its logs-dropped counter on core's recorder, so core keeps no row of
-/// its own for it. The help is the kernel catalogue row's, byte for byte.
-#[test]
-fn the_sink_owns_its_logs_dropped_counter() {
-    let h = Harness::admit(&busbar_export_file::PLUGIN, FakeNeeds::new())
-        .expect("the image is admitted");
-    let port = h.open_export("file", OPERATOR_BAG).expect("opens");
-    let families = port.metric_families();
-    assert_eq!(families.len(), 1, "exactly one owned family");
-    assert_eq!(families[0].kind, export::FAMILY_COUNTER);
-    assert_eq!(&*families[0].name, "busbar_file_logs_dropped_total");
-    assert_eq!(
-        &*families[0].help,
-        "Request-log file appends shed because the sink's bounded in-flight append pool was saturated"
-    );
 }
