@@ -11,20 +11,26 @@ First-party signed kind:export plugin cdylib: the request-log FILE sink (module:
 
 ## What it is for
 
-`busbar-export-file` ships request-log batches to a JSONL file. The sink never opens a path: it declares its
-whole settings bag a destination, answers APPEND (the batch verbatim) and ACK for every line, and core appends
-on its disk lane, rotates and prunes. Core owns the path's admission, rotation and every open, append and rotate
-failure (and their audit lines); the BUSBAR-busbar-export-file-7073 .. 7077 numbers stay documented in
-`docs/diagnostics.json`. Delivery is at least once: a resend appends again. Custody is always ACCEPTED.
+`busbar-export-file` ships request-log batches to a JSONL file. For a nonempty batch, the plugin returns
+APPEND for the original batch and ACKs its line count. An empty batch ACKs zero and triggers no file operation.
+Core validates the path, appends, rotates and prunes. If opening or writing the file fails, core makes up to
+three delivery attempts, then drops the remaining lines in that batch. A resend can produce duplicate lines.
+ACCEPTED custody means the write completed without a filesystem sync. Error codes BUSBAR-busbar-export-file-7073
+through 7077 are listed in `docs/diagnostics.json`.
 
 ## Config
 
-Configured from an `export.<name>.module: request-log-file` block (the 1.5.x words work unchanged). Its
-`settings:` are core's destination grammar, unchanged from 1.5.5:
+Keep the `request-log-file` module alias when upgrading from 1.5.5. In the
+`export.<name>.module: request-log-file` block, core reads the `settings` below.
 
-- `path` (required): the JSONL file each request-log line is appended to. An empty path, or one containing a NUL character, is refused at load.
-- `rotate_mb` (optional, MiB): the size at which the file is rotated; absent means never rotate. `0` rotates before every append.
-- `keep` (optional, default `9`, at most `64`): how many archives a rotation keeps (`<path>.1` .. `<path>.<keep>`); `keep: 0` truncates in place.
+- `path` (required) is the JSONL file. Core refuses empty or whitespace-only paths and paths containing a NUL character or a `..` component.
+- `rotate_mb` sets the rotation threshold in MiB and defaults to `64`. A value of `0` rotates an existing file before every append.
+- `keep` sets the number of archives (`<path>.1` through `<path>.<keep>`). It defaults to `9` and accepts up to `64`. Set `keep: 0` to truncate the file in place on rotation, as in 1.5.5.
+
+Earlier configurations accepted explicit `null` for `keep` and `rotate_mb`. Core now requires an
+unsigned integer when either setting is present. Remove `keep: null` to use the default of `9`.
+Omitting `rotate_mb` now selects a 64 MiB threshold. Previously, omission or `null` disabled
+rotation.
 
 ## Build
 

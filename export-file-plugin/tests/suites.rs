@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The kind's conformance (IF §14, through `busbar-plugin-test` only): the export suite over the plugin's own
-//! static and, in CI, its release cdylib through admit (`BUSBAR_PLUGIN_CDYLIB`); C-APPEND's plugin arm (the
-//! destination bound at `dest_path("")`, an APPEND answer and the ACK, in the suite's fixtures); the migrate
-//! suite (round 31: `open` is the migration; a bound 1.5.x bag is already canonical); and C-ERRORS' file arm.
+//! These IF §14 conformance tests use linked admission through `busbar-plugin-test`. CI builds the dropped-in
+//! cdylib separately and provides its path as `BUSBAR_PLUGIN_CDYLIB`. At core pin `03078d64`, the exported
+//! `busbar_plugin` entry is outside these suites' coverage.
+//!
+//! The shared export suite exercises delivery through the linked port. The logic crate tests the sink's
+//! APPEND and ACK records. The migration suite verifies that a valid 1.5.x bag settles without writeback.
+//! The diagnostics test covers C-ERRORS' file arm.
 
 use busbar_plugin_test::errors;
 use busbar_plugin_test::fake_needs::FakeNeeds;

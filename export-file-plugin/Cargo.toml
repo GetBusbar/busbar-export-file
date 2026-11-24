@@ -9,8 +9,9 @@ description = "First-party signed kind:export plugin cdylib: the request-log FIL
 license.workspace = true
 
 [lib]
-# cdylib: the DROPPED-IN image (a signed tarball in `plugins/`). rlib: required so the test run emits the
-# cdylib artifact the suites open through admit (`BUSBAR_PLUGIN_CDYLIB`).
+# CI builds the dropped-in cdylib separately and provides its path as `BUSBAR_PLUGIN_CDYLIB`.
+# The rlib supports the wrapper's test build. At core pin `03078d64`, the suites cover linked admission,
+# leaving the cdylib's exported `busbar_plugin` entry outside their coverage.
 crate-type = ["cdylib", "rlib"]
 
 [features]
@@ -26,7 +27,7 @@ busbar-export-file = { path = "../export-file" }
 busbar-plugin-abi = { workspace = true }
 
 [dev-dependencies]
-# The suites open this crate's own cdylib WITH the entry on.
+# Enable the dropped-in entry for test builds of the wrapper.
 busbar-export-file-plugin = { path = ".", features = ["dropped-in"] }
 # The safe test host and the conformance suites; the only busbar dev-dependency (IF §15.1b).
 busbar-plugin-test = { workspace = true }
