@@ -10,7 +10,7 @@ license.workspace = true
 
 [lib]
 # CI builds the dropped-in cdylib separately and provides its path as `BUSBAR_PLUGIN_CDYLIB`.
-# The rlib supports the wrapper's test build. At core pin `03078d64`, the suites cover linked admission,
+# The rlib supports the wrapper's test build. At core pin `dea1fdd8`, the suites cover linked admission,
 # leaving the cdylib's exported `busbar_plugin` entry outside their coverage.
 crate-type = ["cdylib", "rlib"]
 

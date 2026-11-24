@@ -2,15 +2,17 @@
 // Copyright (C) 2026 Busbar Inc and contributors
 
 //! These IF §14 conformance tests use linked admission through `busbar-plugin-test`. CI builds the dropped-in
-//! cdylib separately and provides its path as `BUSBAR_PLUGIN_CDYLIB`. At core pin `03078d64`, the exported
+//! cdylib separately and provides its path as `BUSBAR_PLUGIN_CDYLIB`. At core pin `dea1fdd8`, the exported
 //! `busbar_plugin` entry is outside these suites' coverage.
 //!
 //! The shared export suite exercises delivery through the linked port. The logic crate tests the sink's
 //! APPEND and ACK records. The migration suite verifies that a valid 1.5.x bag settles without writeback.
 //! The diagnostics test covers C-ERRORS' file arm.
 
+use busbar_plugin_abi::export::CUSTODY_ACCEPTED;
 use busbar_plugin_test::errors;
 use busbar_plugin_test::fake_needs::FakeNeeds;
+use busbar_plugin_test::suites::harness::Harness;
 use busbar_plugin_test::suites::{self, MigrateExpect};
 
 /// What an operator writes today, in operator form: core binds `path`, `rotate_mb` and `keep` to `{"$dest": n}`.
@@ -20,6 +22,15 @@ const OPERATOR_BAG: &[u8] =
 #[test]
 fn the_export_suite() {
     suites::export(&busbar_export_file::PLUGIN, OPERATOR_BAG, FakeNeeds::new());
+}
+
+/// The disk lane does not sync, so the opened sink's custody ceiling is exactly ACCEPTED. The shared suite
+/// accepts any level here, or none, so a stronger claim or a missing ceiling would pass it.
+#[test]
+fn the_custody_ceiling_is_accepted() {
+    let h = Harness::admit(&busbar_export_file::PLUGIN, FakeNeeds::new()).expect("admitted");
+    let port = h.open_export("custody", OPERATOR_BAG).expect("opened");
+    assert_eq!(port.custody_ceiling(), Some(CUSTODY_ACCEPTED));
 }
 
 #[test]
