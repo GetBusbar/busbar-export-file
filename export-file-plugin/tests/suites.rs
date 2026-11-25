@@ -55,3 +55,29 @@ fn the_declared_error_numbers_are_the_diagnostics_file() {
     .expect("docs/diagnostics.json is well formed");
     assert_eq!(file, busbar_export_file::ERRORS);
 }
+
+/// Core's disk lane raises this sink's faults under the numbers the export kind's contract names (IF §12.21,
+/// engine `export/disk_faults.rs`), looked up in the errors this plugin declares. The numbers this plugin
+/// declares (D_ERRORS) and documents (`docs/diagnostics.json`) are those constants, row for row in the
+/// contract's order: append, open, retention, shift, rotation rename.
+#[test]
+fn the_disk_fault_numbers_are_the_contracts() {
+    let contract = [
+        errors::DISK_FAULT_APPEND,
+        errors::DISK_FAULT_OPEN,
+        errors::DISK_FAULT_RETENTION,
+        errors::DISK_FAULT_SHIFT,
+        errors::DISK_FAULT_RENAME,
+    ];
+    let file = errors::diagnostics(
+        include_bytes!("../../docs/diagnostics.json"),
+        "busbar-export-file",
+    )
+    .expect("docs/diagnostics.json is well formed");
+    assert_eq!(file, contract, "docs/diagnostics.json against the contract");
+    assert_eq!(
+        busbar_export_file::ERRORS,
+        contract,
+        "D_ERRORS against the contract"
+    );
+}
