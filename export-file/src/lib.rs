@@ -24,9 +24,12 @@ mod config;
 mod deliver;
 
 /// The error numbers this plugin may carry (D_ERRORS), strictly ascending; the rows are
-/// `docs/diagnostics.json`. Core owns the file lane's open, append and rotate outcomes (§12.21), so the sink
-/// itself raises none of these today; the numbers 7073 (append), 7074 (open), 7075 (retention), 7076 (shift) and
-/// 7077 (rotation rename) stay declared and documented, unchanged from 1.6's first catalogue.
+/// `docs/diagnostics.json`. Core owns the file lane's open, append and rotate outcomes (§12.21), and core's disk
+/// lane raises these numbers for this sink under the codes declared here: 7073 (append) and 7074 (open) when
+/// lines are dropped, 7075 (retention), 7076 (shift) and 7077 (rotation rename) when no data is lost. Each is
+/// logged once per condition and every occurrence is counted on `busbar_export_disk_faults_total`. The numbers
+/// are a contract with core (engine `export/disk_faults.rs`): never renumber them; unchanged from 1.6's first
+/// catalogue.
 pub const ERRORS: &[u16] = &[7073, 7074, 7075, 7076, 7077];
 
 /// The streams this sink carries, one `u8` STREAM_* id each, ascending (D_STREAMS): the request log.
