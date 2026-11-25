@@ -33,6 +33,26 @@ fn the_custody_ceiling_is_accepted() {
     assert_eq!(port.custody_ceiling(), Some(CUSTODY_ACCEPTED));
 }
 
+/// Row 21: the image states D_AUDIT (it carries the acknowledged audit stream) with its batch bounds, and core's
+/// loader admits them: they fit the instance's request buffer (W5), else this open fails.
+#[test]
+fn the_audit_stream_is_declared_with_its_batch_bounds() {
+    let h = Harness::admit(&busbar_export_file::PLUGIN, FakeNeeds::new()).expect("admitted");
+    let port = h.open_export("audit", OPERATOR_BAG).expect("opened");
+    let bounds = port.audit_bounds().expect("D_AUDIT stated");
+    assert_eq!(bounds.max_bytes, 512 << 10);
+    assert_eq!(bounds.max_lines, 4096);
+}
+
+/// Row 21 (W4): a file sink states no AUDIT_HEAD at open (core reads its head from the file; a stated one would
+/// fail this open), so the opened instance carries no head.
+#[test]
+fn a_file_sink_states_no_audit_head_at_open() {
+    let h = Harness::admit(&busbar_export_file::PLUGIN, FakeNeeds::new()).expect("admitted");
+    let port = h.open_export("audit-head", OPERATOR_BAG).expect("opened");
+    assert!(port.audit_heads().is_empty());
+}
+
 #[test]
 fn a_1_5_5_bag_opens_canonical_with_nothing_to_write_back() {
     suites::migrate(
