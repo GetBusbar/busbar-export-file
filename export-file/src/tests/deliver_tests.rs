@@ -9,7 +9,7 @@ use std::mem::size_of;
 
 use busbar_plugin_sdk::export::{self, Ack, AppendRec};
 use busbar_plugin_sdk::fail::refused::R_INVALID;
-use busbar_plugin_sdk::records::Records;
+use busbar_plugin_sdk::records::{Records, Reply};
 use busbar_plugin_sdk::types::Status;
 
 use crate::deliver::answer;
@@ -74,8 +74,7 @@ fn the_acknowledged_count_is_the_stated_count_at_every_size() {
 
 #[test]
 fn the_custody_ceiling_is_accepted() {
-    // The disk lane does not sync, so the settled custody is exactly ACCEPTED (was the suite's
-    // `the_custody_ceiling_is_accepted`, through the harness).
+    // The disk lane does not sync, so the settled custody is exactly ACCEPTED.
     let mut reply = Reply::with_capacity(64);
     crate::deliver::custody(&mut reply).unwrap();
     let records: Vec<_> = Records::new(reply.as_bytes()).map(Result::unwrap).collect();
