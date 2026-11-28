@@ -12,13 +12,13 @@
 
 #![forbid(unsafe_code)]
 
-use busbar_plugin_abi::export::{self, CustodyRec};
-use busbar_plugin_abi::fail::Fail;
-use busbar_plugin_abi::host::Host;
-use busbar_plugin_abi::need::ChainBytes;
-use busbar_plugin_abi::plugin::{Describe, Endpoints, Open};
-use busbar_plugin_abi::records::{Full, Out, Reply, Writer, DEST_SCHEMA};
-use busbar_plugin_abi::Export;
+use busbar_plugin_sdk::export;
+use busbar_plugin_sdk::fail::Fail;
+use busbar_plugin_sdk::host::Host;
+use busbar_plugin_sdk::need::ChainBytes;
+use busbar_plugin_sdk::plugin::{Describe, Endpoints, Open};
+use busbar_plugin_sdk::records::{Full, Out, Reply, DEST_SCHEMA};
+use busbar_plugin_sdk::Export;
 
 mod config;
 mod deliver;
@@ -48,13 +48,7 @@ impl Open for FileSink {
 
     /// A file's custody is always ACCEPTED (the disk lane does not sync), so that is the instance's ceiling.
     fn settled(&self, w: &mut Out<'_>) -> Result<(), Full> {
-        w.put_pod(
-            export::tag::CUSTODY,
-            &CustodyRec {
-                level: export::CUSTODY_ACCEPTED,
-                recheck_s: 0,
-            },
-        )
+        deliver::custody(w)
     }
 
     /// DRY_RUN: the bag must be one bound destination. No endpoint: the sink opens no connection and no path.
@@ -63,6 +57,7 @@ impl Open for FileSink {
     }
 
     fn describe(d: &mut Describe<'_>) {
+        use busbar_plugin_sdk::export::DescribeExt as _;
         d.methods(export::M_DELIVER)
             .schema(DEST_SCHEMA)
             .dest_path("")
@@ -87,7 +82,7 @@ impl Export for FileSink {
     }
 }
 
-busbar_plugin_abi::plugin!(Export, FileSink, former_names: "request-log-file");
+busbar_plugin_sdk::plugin!(Export, FileSink, former_names: "request-log-file");
 
 #[cfg(test)]
 #[path = "tests/config_tests.rs"]

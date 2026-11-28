@@ -16,11 +16,7 @@ crate-type = ["rlib"]
 
 [dependencies]
 # The ONE busbar crate a plugin names (IF §15.1); default features only (the host side is core's).
-busbar-plugin-abi = { workspace = true }
-
-[dev-dependencies]
-# The one test dependency on the busbar tree (IF §15.1b): the safe test host and the conformance suites.
-busbar-plugin-test = { workspace = true }
+busbar-plugin-sdk = { workspace = true }
 
 [lints]
 workspace = true

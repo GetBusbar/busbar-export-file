@@ -9,7 +9,7 @@
 //! A valid bound bag is already canonical, so `Open::settled` leaves the settings as they are. Core may
 //! reject legacy settings that fail destination admission before calling `open`.
 
-use busbar_plugin_abi::fail::{refused::R_CONFIG, Fail};
+use busbar_plugin_sdk::fail::{refused::R_CONFIG, Fail};
 
 /// The destination handle in a bound bag. Anything else, including an operator bag core never bound, is
 /// REFUSED R_CONFIG; the text names the shape, never the bytes (an unbound bag could hold a path).

@@ -1,0 +1,25 @@
+# Conformance cases for busbar-export-file (format busbar.conformance.cases/1), run in CI by
+# busbar-plugin-conformance against the built image.
+format = "busbar.conformance.cases/1"
+kind = "export"
+
+[image]
+former_names = ["request-log-file"]
+
+[describe]
+name = "busbar-export-file"
+
+# Settings are an operator bag: core binds `path`, `rotate_mb` and `keep` to `{"$dest": n}`.
+[[open]]
+name = "the operator bag opens"
+settings = { path = "/var/log/busbar/requests.jsonl", rotate_mb = 64, keep = 9 }
+expect = "ok"
+
+[[export]]
+name = "the export suite over the operator bag"
+settings = { path = "/var/log/busbar/requests.jsonl", rotate_mb = 64, keep = 9 }
+
+[[migrate]]
+name = "a 1.5.5 bag opens canonical with nothing to write back"
+bag = { path = "/var/log/busbar/requests.jsonl", rotate_mb = 64, keep = 9 }
+expect = { settled = {} }

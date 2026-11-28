@@ -10,9 +10,9 @@
 //! file delivery as ACCEPTED without a filesystem sync. The file has no per-line idempotency key, so a
 //! resend can produce duplicate lines.
 
-use busbar_plugin_abi::export::{self, Ack, AppendRec};
-use busbar_plugin_abi::fail::{refused::R_INVALID, Fail};
-use busbar_plugin_abi::records::{RecHead, Reply, Writer};
+use busbar_plugin_sdk::export::{self, Ack, AppendRec, CustodyRec};
+use busbar_plugin_sdk::fail::{refused::R_INVALID, Fail};
+use busbar_plugin_sdk::records::{Full, RecHead, Reply, Writer};
 
 const ACK_SIZE: usize = size_of::<RecHead>() + size_of::<Ack>();
 
@@ -43,4 +43,15 @@ pub(crate) fn answer(dest: u32, stream: u32, lines: u32) -> Result<Reply, Fail> 
         },
     )?;
     Ok(reply)
+}
+
+/// The instance's settled custody: always ACCEPTED, because core's disk lane does not sync.
+pub(crate) fn custody<W: Writer>(w: &mut W) -> Result<(), Full> {
+    w.put_pod(
+        export::tag::CUSTODY,
+        &CustodyRec {
+            level: export::CUSTODY_ACCEPTED,
+            recheck_s: 0,
+        },
+    )
 }
