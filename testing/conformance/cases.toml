@@ -6,8 +6,24 @@ kind = "export"
 [image]
 former_names = ["request-log-file"]
 
+# M_DELIVER only. D_ERRORS (0x004C) states the five disk-lane fault numbers 7073..7077 (u16, little endian);
+# D_STREAMS (0x0180) states the request log (STREAM_LOGS = 1); D_DEST_PATH (0x4000) makes the whole bag a destination.
 [describe]
 name = "busbar-export-file"
+version = "1.6.0"
+schema = true
+methods = 1
+
+[[describe.items]]
+tag = 76
+body = { hex = "a1 1b a2 1b a3 1b a4 1b a5 1b" }
+
+[[describe.items]]
+tag = 384
+body = { hex = "01" }
+
+[[describe.items]]
+tag = 16384
 
 # Settings are an operator bag: core binds `path`, `rotate_mb` and `keep` to `{"$dest": n}`.
 [[open]]

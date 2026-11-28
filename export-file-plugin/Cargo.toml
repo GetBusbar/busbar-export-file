@@ -26,5 +26,9 @@ busbar-export-file = { path = "../export-file" }
 # `export!`, the macro that emits the image's one symbol. Same pin as the logic crate's.
 busbar-plugin-sdk = { workspace = true }
 
+[dev-dependencies]
+# Host-driven tests the conformance cases cannot state, pending the owner ruling.
+busbar-plugin-test = { workspace = true }
+
 [lints]
 workspace = true
