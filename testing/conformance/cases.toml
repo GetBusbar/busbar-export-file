@@ -6,6 +6,10 @@ kind = "export"
 [image]
 former_names = ["request-log-file"]
 
+# R131: no `unsafe` and no raw back door in test-reachable code (was tests/abi_scan.rs).
+[source]
+dir = "../.."
+
 # M_DELIVER only. D_ERRORS (0x004C) states the five disk-lane fault numbers 7073..7077 (u16, little endian);
 # D_STREAMS (0x0180) states the request log (STREAM_LOGS = 1); D_DEST_PATH (0x4000) makes the whole bag a destination.
 [describe]
