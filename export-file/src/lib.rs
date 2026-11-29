@@ -1,27 +1,28 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The **request-log FILE sink** (`module: request-log-file`, kind `export`) on the MIN-3 plugin interface.
+//! The **request-log FILE sink** (`module: request-log-file`, kind `export`) on the typed export trait.
 //!
 //! The sink never opens a path. It declares its whole settings bag a destination (`dest_path("")`), so core
 //! binds the operator's `path`, `rotate_mb` and `keep` and hands the plugin `{"$dest": n}`. For a nonempty
 //! batch, `deliver` returns APPEND to that destination with an empty tail and ACK for the line count. For an
 //! empty batch it returns only ACK for zero lines. Core writes the original batch on its disk lane and owns
-//! rotation, retention and file error handling. This crate defines one `plugin!` line, one `impl Open` and
-//! one `impl Export`. The thin `busbar-export-file-plugin` cdylib carries the `export!` line.
+//! rotation, retention and file error handling. This crate defines one `typed_plugin!` line, one `impl Plugin`
+//! and one `impl Export`. The thin `busbar-export-file-plugin` cdylib carries the `export!` line.
+//!
+//! The batch is one line per record, and `deliver` gets the count (`Batch::lines`). An empty APPEND tail tells
+//! core to write the original batch on its disk lane, so the batch is never read here. Core counts a successful
+//! file delivery as ACCEPTED without a filesystem sync. The file has no per-line idempotency key, so a resend
+//! can produce duplicate lines.
 
 #![forbid(unsafe_code)]
 
-use busbar_plugin_sdk::export;
-use busbar_plugin_sdk::fail::Fail;
-use busbar_plugin_sdk::host::Host;
-use busbar_plugin_sdk::need::ChainBytes;
-use busbar_plugin_sdk::plugin::{Describe, Endpoints, Open};
-use busbar_plugin_sdk::records::{Full, Out, Reply, DEST_SCHEMA};
-use busbar_plugin_sdk::Export;
+use busbar_plugin_sdk::typed::export::{
+    Batch, Custody, Delivery, Export, ExportDescribe, ExportSettled, Receipt, Stream,
+};
+use busbar_plugin_sdk::typed::{refused::R_INVALID, Ctx, Describe, Fail, Full, Plugin, Settled};
 
 mod config;
-mod deliver;
 
 /// The error numbers this plugin may carry (D_ERRORS), strictly ascending; the rows are
 /// `docs/diagnostics.json`. Core owns the file lane's open, append and rotate outcomes (§12.21), and core's disk
@@ -32,8 +33,9 @@ mod deliver;
 /// catalogue.
 pub const ERRORS: &[u16] = &[7073, 7074, 7075, 7076, 7077];
 
-/// The streams this sink carries, one `u8` STREAM_* id each, ascending (D_STREAMS): the request log.
-const STREAMS: &[u8] = &[export::STREAM_LOGS as u8];
+/// The settings schema: one bound destination handle, `{"$dest": n}`, n in 1..=65535 (core binds the operator's
+/// path, `rotate_mb` and `keep` to it, §12.7).
+const SCHEMA: &str = r#"{"type":"object","required":["$dest"],"properties":{"$dest":{"type":"integer","minimum":1,"maximum":65535}},"additionalProperties":false}"#;
 
 /// One opened instance: the destination handle core bound for it.
 #[derive(Debug)]
@@ -41,48 +43,53 @@ pub struct FileSink {
     dest: u32,
 }
 
-impl Open for FileSink {
-    async fn open(_h: &'static Host, config: ChainBytes) -> Result<Self, Fail> {
-        config.with(config::dest).map(|dest| Self { dest })
+impl Plugin for FileSink {
+    const SCHEMA: &'static str = SCHEMA;
+
+    /// DRY_RUN (`check`, by default: open the bag) and open alike: the bag must be one bound destination. No
+    /// endpoint: the sink opens no connection and no path.
+    fn open(_cx: Ctx<'static>, settings: &[u8]) -> Result<Self, Fail> {
+        config::dest(settings).map(|dest| Self { dest })
     }
 
     /// A file's custody is always ACCEPTED (the disk lane does not sync), so that is the instance's ceiling.
-    fn settled(&self, w: &mut Out<'_>) -> Result<(), Full> {
-        deliver::custody(w)
-    }
-
-    /// DRY_RUN: the bag must be one bound destination. No endpoint: the sink opens no connection and no path.
-    fn check(_h: &Host, config: &[u8], _ends: &mut Endpoints<'_>) -> Result<(), Fail> {
-        config::dest(config).map(|_| ())
+    fn settled(&self, out: &mut Settled<'_, '_>) -> Result<(), Full> {
+        out.custody(Custody::Accepted, 0)
     }
 
     fn describe(d: &mut Describe<'_>) {
-        use busbar_plugin_sdk::export::DescribeExt as _;
-        d.methods(export::M_DELIVER)
-            .schema(DEST_SCHEMA)
-            .dest_path("")
-            .item(export::tag::D_STREAMS, STREAMS)
-            .errors(ERRORS);
+        d.dest_path("").streams(&[Stream::LOGS]).errors(ERRORS);
     }
 }
 
 impl Export for FileSink {
+    const DELIVERS: bool = true;
+
     async fn deliver(
         &self,
-        _h: &'static Host,
-        stream: u32,
-        _delivery: u64,
-        _attempt: u32,
-        lines: u32,
-        _batch: ChainBytes,
-    ) -> Result<Reply, Fail> {
+        _cx: Ctx<'static>,
+        delivery: Delivery,
+        batch: Batch,
+        out: &mut Receipt,
+    ) -> Result<(), Fail> {
+        if delivery.stream != Stream::LOGS {
+            // Core routes only a declared stream (D_STREAMS), so this is a core bug; refuse, never guess.
+            return Err(Fail::refused_because(
+                R_INVALID,
+                "this sink carries only the logs stream",
+            ));
+        }
         // Core appends the batch itself (APPEND with an empty tail) and states its line count on the call, so the
         // batch is never read here.
-        deliver::answer(self.dest, stream, lines)
+        let lines = batch.lines();
+        if lines != 0 {
+            out.append(self.dest)?;
+        }
+        Ok(out.ack(u64::from(lines))?)
     }
 }
 
-busbar_plugin_sdk::plugin!(Export, FileSink, former_names: "request-log-file");
+busbar_plugin_sdk::typed_plugin!(Export, FileSink, former_names: "request-log-file");
 
 #[cfg(test)]
 #[path = "tests/config_tests.rs"]

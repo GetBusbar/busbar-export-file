@@ -6,10 +6,10 @@
 //! Core admits the path, applies `rotate_mb` and `keep`, and handles failures when opening, appending
 //! or rotating the file.
 //!
-//! A valid bound bag is already canonical, so `Open::settled` leaves the settings as they are. Core may
+//! A valid bound bag is already canonical, so `Plugin::settled` leaves the settings as they are. Core may
 //! reject legacy settings that fail destination admission before calling `open`.
 
-use busbar_plugin_sdk::fail::{refused::R_CONFIG, Fail};
+use busbar_plugin_sdk::typed::{refused::R_CONFIG, Fail};
 
 /// The destination handle in a bound bag. Anything else, including an operator bag core never bound, is
 /// REFUSED R_CONFIG; the text names the shape, never the bytes (an unbound bag could hold a path).
