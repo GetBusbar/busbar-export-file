@@ -32,7 +32,7 @@ const STREAMS: [u32; 11] = [0, 1, 2, 3, 4, 5, 6, 9, 10, 100, 0x100];
 
 #[test]
 fn the_wire_is_the_recorded_golden() {
-    let plugin = &busbar_export_file::PLUGIN;
+    let plugin = &busbar_export_file_plugin::PLUGIN;
     let mut wire = String::new();
     for settings in SETTINGS {
         let mut delivers = Vec::new();

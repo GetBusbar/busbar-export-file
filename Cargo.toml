@@ -30,7 +30,7 @@ members = [
 [workspace.metadata.busbar]
 # No feature of this workspace starts `test` or forwards to the contract's test-support, abi-scan or
 # test-seal, or to a loader or facade feature: the honest list is empty.
-test-only-features = []
+test-only-features = ["busbar-export-file/golden"]
 
 [workspace.package]
 edition = "2021"
