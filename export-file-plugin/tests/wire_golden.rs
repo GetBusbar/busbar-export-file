@@ -30,6 +30,9 @@ const SETTINGS: [&[u8]; 14] = [
 /// Every stream id, in and out of the declared set, and one past the dense space.
 const STREAMS: [u32; 11] = [0, 1, 2, 3, 4, 5, 6, 9, 10, 100, 0x100];
 
+/// Each deliver's batch: empty, and three lines (the last one empty).
+const BATCHES: [&[&[u8]]; 2] = [&[], &[b"one", b"two", b""]];
+
 #[test]
 fn the_wire_is_the_recorded_golden() {
     let plugin = &busbar_export_file_plugin::PLUGIN;
@@ -37,7 +40,7 @@ fn the_wire_is_the_recorded_golden() {
     for settings in SETTINGS {
         let mut delivers = Vec::new();
         for stream in STREAMS {
-            for lines in [&[][..], &[&b"one"[..], b"two", b""][..]] {
+            for lines in BATCHES {
                 delivers.push(Deliver {
                     stream,
                     delivery: 9,
