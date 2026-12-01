@@ -4,8 +4,8 @@
 //! The one settings shape this sink sees: the bag core bound, `{"$dest": n}` (IF §12.7). The operator's own
 //! `path`, `rotate_mb` and `keep` are core's `DestDef`; none of them ever reaches the plugin.
 
-use busbar_plugin_abi::fail::refused::R_CONFIG;
-use busbar_plugin_abi::types::Status;
+use busbar_plugin_sdk::fail::refused::R_CONFIG;
+use busbar_plugin_sdk::types::Status;
 
 use crate::config::dest;
 

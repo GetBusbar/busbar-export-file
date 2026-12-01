@@ -23,9 +23,7 @@ at the pin); change them there, not here.
 
 Internal CI tests against the commit in `.busbar-ref`. It runs formatting, strict Clippy,
 dependency checks and this repository's ordinary Rust tests. CI separately builds the dropped-in
-library and exports its absolute path as `BUSBAR_PLUGIN_CDYLIB`. At core pin `dea1fdd8`, the
-`busbar-plugin-test` suites exercise linked admission even with this variable set, leaving the
-exported `busbar_plugin` entry outside their coverage.
+library and runs `busbar-plugin-conformance` over it with `testing/conformance/cases.toml`.
 
 Keep product assertions in this repository. Exercise both actual loading paths and retain negative
 cases that distinguish a refused input or failed operation from success. There is no shared kind

@@ -24,13 +24,11 @@ dropped-in = []
 # THE LOGIC, same repo: its `PLUGIN` is the header this image exports.
 busbar-export-file = { path = "../export-file" }
 # `export!`, the macro that emits the image's one symbol. Same pin as the logic crate's.
-busbar-plugin-abi = { workspace = true }
+busbar-plugin-sdk = { workspace = true }
 
 [dev-dependencies]
-# Enable the dropped-in entry for test builds of the wrapper.
-busbar-export-file-plugin = { path = ".", features = ["dropped-in"] }
-# The safe test host and the conformance suites; the only busbar dev-dependency (IF §15.1b).
-busbar-plugin-test = { workspace = true }
+# The wire golden recorder (tests/golden) needs the logic crate's `golden` feature: the SDK's host side.
+busbar-export-file = { path = "../export-file", features = ["golden"] }
 
 [lints]
 workspace = true

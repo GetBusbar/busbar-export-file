@@ -16,11 +16,13 @@ crate-type = ["rlib"]
 
 [dependencies]
 # The ONE busbar crate a plugin names (IF §15.1); default features only (the host side is core's).
-busbar-plugin-abi = { workspace = true }
+busbar-plugin-sdk = { workspace = true }
 
-[dev-dependencies]
-# The one test dependency on the busbar tree (IF §15.1b): the safe test host and the conformance suites.
-busbar-plugin-test = { workspace = true }
+[features]
+# TEST HARNESS ONLY: the host side of the SDK, for the wire golden recorder in the plugin crate's tests (it drives the
+# linked image through its real entries). Listed in `[workspace.metadata.busbar] test-only-features`, so no shipped
+# build has it.
+golden = ["busbar-plugin-sdk/host"]
 
 [lints]
 workspace = true
