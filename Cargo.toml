@@ -40,6 +40,9 @@ license = "Apache-2.0"
 publish = false
 repository = "https://github.com/GetBusbar/busbar-export-file"
 
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
 # The fleet allows zero-spread ABI literals where the record type provides a zero initializer.
 # Members inherit the allowance with `[lints] workspace = true`.
 [workspace.lints.clippy]
