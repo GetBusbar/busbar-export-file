@@ -14,8 +14,8 @@
 //! core to write the original batch on its disk lane, so the batch is never read here. Core counts a successful
 //! file delivery as ACCEPTED without a filesystem sync. The file has no per-line idempotency key, so a resend
 //! can produce duplicate lines.
-
 #![forbid(unsafe_code)]
+#![doc(test(attr(forbid(unsafe_code))))]
 
 use busbar_plugin_sdk::typed::export::{
     Batch, Custody, Delivery, Export, ExportDescribe, ExportSettled, Receipt, Stream,
