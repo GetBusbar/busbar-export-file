@@ -1,5 +1,5 @@
 # Conformance cases for busbar-export-file (format busbar.conformance.cases/1), run in CI by
-# busbar-plugin-conformance against the built image.
+# busbar-plugin-conformance (busbar-release's runner, crate crates/busbar-release-plugin-conformance) against the built image.
 format = "busbar.conformance.cases/1"
 kind = "export"
 
