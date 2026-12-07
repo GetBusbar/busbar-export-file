@@ -23,7 +23,7 @@ at the pin); change them there, not here.
 
 Internal CI tests against the commit in `.busbar-ref`. It runs formatting, strict Clippy,
 dependency checks and this repository's ordinary Rust tests. CI separately builds the dropped-in
-library and runs `busbar-plugin-conformance` over it with `testing/conformance/cases.toml`.
+library and runs `busbar-plugin-conformance` (busbar-release's runner, crate `crates/busbar-release-plugin-conformance`) over it with `testing/conformance/cases.toml`.
 
 Keep product assertions in this repository. Exercise both actual loading paths and retain negative
 cases that distinguish a refused input or failed operation from success. There is no shared kind
