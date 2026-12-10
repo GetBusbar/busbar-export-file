@@ -19,7 +19,7 @@ pub(crate) fn dest(bag: &[u8]) -> Result<u32, Fail> {
 }
 
 /// `{"$dest": n}` and nothing else, read as bytes so the image links no JSON library for one handle: the three
-/// tokens, `n` as plain digits (no sign, fraction, exponent or leading zero) within `DEST_SCHEMA`'s
+/// tokens, `n` as plain digits (no sign, fraction, exponent or leading zero) within `SCHEMA`'s
 /// 1..=65535, the closing brace, and only JSON's own white space around them.
 fn read(bag: &[u8]) -> Option<u32> {
     let mut rest = bag;

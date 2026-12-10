@@ -18,6 +18,14 @@ fn a_bound_destination_is_read() {
 }
 
 #[test]
+fn a_bound_destination_with_zero_digits_after_the_leading_digit_is_read() {
+    assert_eq!(dest(br#"{"$dest": 10}"#).unwrap(), 10);
+    assert_eq!(dest(br#"{"$dest": 20}"#).unwrap(), 20);
+    assert_eq!(dest(br#"{"$dest": 10204}"#).unwrap(), 10_204);
+    assert_eq!(dest(br#"{"$dest": 60000}"#).unwrap(), 60_000);
+}
+
+#[test]
 fn anything_but_one_in_range_handle_is_refused_as_config() {
     for bag in [
         &br#"{}"#[..],
