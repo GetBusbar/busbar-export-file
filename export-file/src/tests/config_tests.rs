@@ -31,6 +31,10 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         &br#"{}"#[..],
         br#"{"$dest": 0}"#,
         br#"{"$dest": 65536}"#,
+        // past u16: a wrapping or truncating read would make these a nonzero handle
+        br#"{"$dest": 65537}"#,
+        br#"{"$dest": 131073}"#,
+        br#"{"$dest": 999999}"#,
         br#"{"$dest": -1}"#,
         br#"{"$dest": "3"}"#,
         br#"{"$dest": 1.5}"#,
@@ -48,8 +52,8 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         br#"{"$dest": 1, "$dest": 2}"#,
         b"\x0c{\"$dest\": 1}",
         b"{\"$dest\":\xc2\xa01}",
-        // the member name is matched as core writes it, never unescaped (`\x5c` is the backslash of a `\u` escape)
-        b"{\"\x5cu0024dest\": 1}",
+        br#"{"\u0024dest_extra": 1}"#,
+        br#"{"\u002zdest": 1}"#,
         br#"{"$DEST": 1}"#,
         // an operator bag core never bound: the path must not reach the plugin
         br#"{"path": "/var/log/busbar/requests.jsonl"}"#,
@@ -63,6 +67,15 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         assert_eq!(fail.status(), Status::REFUSED, "{bag:?}");
         assert_eq!(fail.code(), R_CONFIG, "{bag:?}");
     }
+}
+
+#[test]
+fn json_escaped_dest_key_is_accepted() {
+    assert_eq!(dest(b"{\"\x5cu0024dest\": 1}").unwrap(), 1);
+    assert_eq!(
+        dest(br#"{"\u0024\u0064\u0065\u0073\u0074": 42}"#).unwrap(),
+        42
+    );
 }
 
 #[test]

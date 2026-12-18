@@ -129,13 +129,27 @@ fn tokens(src: &str) -> Vec<(usize, Tok)> {
                     word.push(c);
                 }
                 if matches!(word.as_str(), "r" | "br") && matches!(chars.peek(), Some('#' | '"')) {
+                    let mut look = chars.clone();
                     let mut hashes = 0;
-                    while chars.next_if_eq(&'#').is_some() {
+                    while look.next_if_eq(&'#').is_some() {
                         hashes += 1;
                     }
-                    chars.next();
-                    skip_string(&mut chars, &mut line, hashes);
-                    continue;
+                    if look.peek() == Some(&'"') {
+                        look.next();
+                        chars = look;
+                        skip_string(&mut chars, &mut line, hashes);
+                        continue;
+                    }
+                    if hashes == 1
+                        && word == "r"
+                        && look.peek().is_some_and(|c| c.is_alphabetic() || *c == '_')
+                    {
+                        chars.next();
+                        word.clear();
+                        while let Some(c) = chars.next_if(|c| c.is_alphanumeric() || *c == '_') {
+                            word.push(c);
+                        }
+                    }
                 }
                 out.push((line, Tok::Word(word)));
             }
@@ -209,4 +223,12 @@ fn the_source_names_no_sdk_wire_path() {
         "the typed interface hides the wire:\n{}",
         found.join("\n")
     );
+}
+
+#[test]
+fn raw_identifiers_do_not_hide_following_wire_paths() {
+    let found = scan("let r#type = 1;\nuse busbar_plugin_sdk::records::Reply;\n");
+    assert_eq!(found.len(), 1, "{found:?}");
+    let raw_mod = scan("use busbar_plugin_sdk::r#records::Reply;\n");
+    assert_eq!(raw_mod.len(), 1, "{raw_mod:?}");
 }
