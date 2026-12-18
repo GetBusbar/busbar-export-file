@@ -38,8 +38,17 @@ this does not make the two complete dependency graphs or every resolved version 
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --release --workspace --locked
+```
+
+The wire golden test uses the linked plugin. To check the packaged entry point on Linux,
+put the matching `busbar-plugin-conformance` runner from `busbar-release` on your `PATH`
+and run it against the dropped-in library from the repository root.
+
+```bash
 cargo build --release --locked -p busbar-export-file-plugin --lib --features dropped-in
-BUSBAR_PLUGIN_CDYLIB="$PWD/target/release/libbusbar_export_file_plugin.so" cargo test --release --workspace --locked
+busbar-plugin-conformance --image target/release/libbusbar_export_file_plugin.so \
+  --kind export --cases testing/conformance/cases.toml --out target/conformance/kind
 ```
 
 The README's Tests section names any live backend the full suite needs. Add or update

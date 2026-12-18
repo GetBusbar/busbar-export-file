@@ -24,13 +24,13 @@ use busbar_plugin_sdk::typed::{refused::R_INVALID, Ctx, Describe, Fail, Full, Pl
 
 mod config;
 
-/// The error numbers this plugin may carry (D_ERRORS), strictly ascending; the rows are
-/// `docs/diagnostics.json`. Core owns the file lane's open, append and rotate outcomes (§12.21), and core's disk
-/// lane raises these numbers for this sink under the codes declared here: 7073 (append) and 7074 (open) when
-/// lines are dropped, 7075 (retention), 7076 (shift) and 7077 (rotation rename) when no data is lost. Each is
-/// logged once per condition and every occurrence is counted on `busbar_export_disk_faults_total`. The numbers
-/// are a contract with core (engine `export/disk_faults.rs`): never renumber them; unchanged from 1.6's first
-/// catalogue.
+/// The error numbers in `docs/diagnostics.json` (D_ERRORS), in strictly ascending order.
+/// Core's disk lane (§12.21) records 7073 (append) and 7074 (open) on each failed attempt.
+/// Core drops the remaining lines only after exhausting retries. During rotation, 7075 reports
+/// failed retention cleanup, 7076 a failed archive shift and 7077 a failed or skipped live-file
+/// rename. The oldest archive may already have been removed before a shift or rename fails.
+/// Each condition is logged once and every occurrence is counted on `busbar_export_disk_faults_total`.
+/// These numbers are a contract with core (`export/disk_faults.rs`). Never renumber them.
 pub const ERRORS: &[u16] = &[7073, 7074, 7075, 7076, 7077];
 
 /// The settings schema: one bound destination handle, `{"$dest": n}`, n in 1..=65535 (core binds the operator's

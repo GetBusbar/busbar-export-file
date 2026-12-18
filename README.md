@@ -93,10 +93,7 @@ See the [1.6 migration guide](https://getbusbar.com/docs/migration-1-6/).
 Core's disk lane raises these codes for this sink. Each is logged once per condition, and every
 occurrence is counted on `busbar_export_disk_faults_total`. Codes 7073 and 7074 are recorded for each
 failed attempt, before core retries, so on their own they do not mean a line was dropped. Catalogue entries are in
-[`docs/diagnostics.json`](docs/diagnostics.json). Some of their summaries are less precise than this table:
-the 7073 and 7074 entries say the line is dropped immediately, the 7075 entry says archives can grow past
-`keep`, and the 7077 entry describes only a failed rename of the live file. Where they differ, the table
-below describes the 1.6.0 behaviour.
+[`docs/diagnostics.json`](docs/diagnostics.json).
 
 | Code | Condition | Effect |
 |---|---|---|

@@ -4,8 +4,8 @@
     "number": 7073,
     "plugin": "busbar-export-file",
     "slug": "file-log-append-failed",
-    "title": "Request-log file append failed (log dropped)",
-    "summary": "Writing a line to the request-log file failed, so that log line was dropped. Telemetry writes are fire-and-forget and never block serving, but a persistent failure means request logs are being lost — usually a disk-full or permission problem.",
+    "title": "Request-log file append attempt failed",
+    "summary": "This attempt to append the batch to the request-log file failed. Core makes up to three delivery attempts and drops the remaining lines only if all three fail.",
     "action": "Check the log file's path for free space and write permission. Serving is unaffected; only request-log durability is.",
     "since": "1.6.0"
   },
@@ -14,8 +14,8 @@
     "number": 7074,
     "plugin": "busbar-export-file",
     "slug": "file-log-open-failed",
-    "title": "Request-log file open failed (log dropped)",
-    "summary": "The request-log file could not be opened for append, so that log line was dropped. A persistent failure means request logs are being lost — usually a missing directory, a permission problem, or a full disk.",
+    "title": "Request-log file open attempt failed",
+    "summary": "This attempt to open the request-log file for writing failed. Core makes up to three delivery attempts and drops the remaining lines only if all three fail.",
     "action": "Ensure the log file's directory exists and is writable, and that the disk is not full. Serving is unaffected; only request-log durability is.",
     "since": "1.6.0"
   },
@@ -25,7 +25,7 @@
     "plugin": "busbar-export-file",
     "slug": "file-log-retention-failed",
     "title": "Request-log archive retention cleanup failed",
-    "summary": "During rotation, deleting the oldest request-log archive failed, so the archive series may grow past its retention limit and consume more disk than intended. No log data is lost by this failure itself.",
+    "summary": "Core could not delete the oldest archive (`<path>.<keep>`). Rotation continues using only the archive slots from `<path>.1` through `<path>.<keep>`.",
     "action": "Check the log directory's permissions and free space so retention cleanup can remove the oldest archive on the next rotation.",
     "since": "1.6.0"
   },
@@ -35,7 +35,7 @@
     "plugin": "busbar-export-file",
     "slug": "file-log-shift-failed",
     "title": "Request-log archive shift failed during rotation",
-    "summary": "Renaming an archived request-log file to its next slot during rotation failed, so the older archive was left in place rather than lost. Rotation degrades but no recorded data is discarded.",
+    "summary": "An archive could not move to its next slot and stays in place. Core stops rotation, skips the live-file rename and also raises 7077. Core may already have deleted the oldest archive during this rotation.",
     "action": "Check the log directory's permissions and that no external process holds the archive files, so the shift can complete on the next rotation.",
     "since": "1.6.0"
   },
@@ -44,9 +44,9 @@
     "number": 7077,
     "plugin": "busbar-export-file",
     "slug": "file-log-rotate-rename-failed",
-    "title": "Request-log rotation rename failed (file grows past cap)",
-    "summary": "Renaming the current request-log file to its first archive slot failed, so busbar keeps APPENDING to the current file rather than truncating it — no recorded data is lost, but the file will grow past its `rotate_mb` cap until this is resolved.",
-    "action": "Check the log directory's permissions and free space so the rotation rename can succeed. No data is lost in the meantime; the file simply exceeds its size cap.",
+    "title": "Live request-log file was not moved to the first archive slot",
+    "summary": "The rename to `<path>.1` failed or core skipped it after an archive shift failed (7076). Core tries to append to the live file, which can grow past `rotate_mb`. Core may already have deleted the oldest archive during this rotation.",
+    "action": "Check the log directory's permissions and free space. Look for 7076 to identify a failed shift and for 7074 or 7073 if the subsequent open or append failed.",
     "since": "1.6.0"
   }
 ]
