@@ -40,6 +40,11 @@ name = "the export suite over the operator bag"
 settings = { path = "/var/log/busbar/requests.jsonl", rotate_mb = 64, keep = 9 }
 
 [[migrate]]
-name = "a 1.5.5 bag opens canonical with nothing to write back"
-bag = { path = "/var/log/busbar/requests.jsonl", rotate_mb = 64, keep = 9 }
+name = "a 1.5.5 bag with explicit rotation opens without writing back keep"
+bag = { path = "/var/log/busbar/requests.jsonl", rotate_mb = 64 }
+expect = { settled = {} }
+
+[[migrate]]
+name = "a path-only 1.5.5 bag opens without writing back rotate_mb or keep"
+bag = { path = "/var/log/busbar/requests.jsonl" }
 expect = { settled = {} }
