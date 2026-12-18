@@ -27,16 +27,264 @@ static TEST_HOST: Host = Host::new(
     },
 );
 
+struct DiagnosticsJson<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> DiagnosticsJson<'a> {
+    fn skip_ws(&mut self) {
+        while matches!(self.bytes.get(self.pos), Some(b' ' | b'\t' | b'\n' | b'\r')) {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&mut self) -> Option<u8> {
+        self.skip_ws();
+        self.bytes.get(self.pos).copied()
+    }
+
+    fn expect_byte(&mut self, expected: u8) -> Result<(), String> {
+        if self.peek() == Some(expected) {
+            self.pos += 1;
+            Ok(())
+        } else {
+            Err(format!(
+                "expected '{}' at byte {}",
+                expected as char, self.pos
+            ))
+        }
+    }
+
+    fn parse_string(&mut self) -> Result<String, String> {
+        self.expect_byte(b'"')?;
+        let mut out = String::new();
+        while let Some(&b) = self.bytes.get(self.pos) {
+            self.pos += 1;
+            match b {
+                b'"' => return Ok(out),
+                b'\\' => {
+                    let esc = *self
+                        .bytes
+                        .get(self.pos)
+                        .ok_or_else(|| "unterminated escape".to_owned())?;
+                    self.pos += 1;
+                    match esc {
+                        b'"' => out.push('"'),
+                        b'\\' => out.push('\\'),
+                        b'/' => out.push('/'),
+                        b'b' => out.push('\u{0008}'),
+                        b'f' => out.push('\u{000c}'),
+                        b'n' => out.push('\n'),
+                        b'r' => out.push('\r'),
+                        b't' => out.push('\t'),
+                        b'u' => {
+                            let hex = self
+                                .bytes
+                                .get(self.pos..self.pos + 4)
+                                .ok_or_else(|| "truncated \\u escape".to_owned())?;
+                            let hex_str = std::str::from_utf8(hex).map_err(|e| e.to_string())?;
+                            let code = u16::from_str_radix(hex_str, 16)
+                                .map_err(|_| "invalid \\u escape".to_owned())?;
+                            self.pos += 4;
+                            let ch = char::from_u32(u32::from(code))
+                                .ok_or_else(|| "lone surrogate in diagnostics.json".to_owned())?;
+                            out.push(ch);
+                        }
+                        _ => return Err(format!("invalid JSON escape \\{}", esc as char)),
+                    }
+                }
+                0x00..=0x1f => return Err("unescaped control byte in JSON string".to_owned()),
+                _ => {
+                    let start = self.pos - 1;
+                    let s = std::str::from_utf8(&self.bytes[start..])
+                        .ok()
+                        .and_then(|rest| rest.chars().next())
+                        .ok_or_else(|| "invalid UTF-8 in JSON string".to_owned())?;
+                    self.pos = start + s.len_utf8();
+                    out.push(s);
+                }
+            }
+        }
+        Err("unterminated JSON string".to_owned())
+    }
+
+    fn parse_number(&mut self) -> Result<&'a str, String> {
+        self.skip_ws();
+        let start = self.pos;
+        if self.bytes.get(self.pos) == Some(&b'-') {
+            self.pos += 1;
+        }
+        match self.bytes.get(self.pos) {
+            Some(b'0') => self.pos += 1,
+            Some(b'1'..=b'9') => {
+                self.pos += 1;
+                while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                    self.pos += 1;
+                }
+            }
+            _ => return Err(format!("invalid JSON number at byte {start}")),
+        }
+        if self.bytes.get(self.pos) == Some(&b'.') {
+            self.pos += 1;
+            if !matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                return Err(format!("invalid fraction at byte {}", self.pos));
+            }
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+        }
+        if matches!(self.bytes.get(self.pos), Some(b'e' | b'E')) {
+            self.pos += 1;
+            if matches!(self.bytes.get(self.pos), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            if !matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                return Err(format!("invalid exponent at byte {}", self.pos));
+            }
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+        }
+        std::str::from_utf8(&self.bytes[start..self.pos]).map_err(|e| e.to_string())
+    }
+
+    fn skip_value(&mut self) -> Result<(), String> {
+        match self.peek() {
+            Some(b'"') => {
+                self.parse_string()?;
+                Ok(())
+            }
+            Some(b'{') => {
+                self.pos += 1;
+                if self.peek() == Some(b'}') {
+                    self.pos += 1;
+                    return Ok(());
+                }
+                loop {
+                    self.parse_string()?;
+                    self.expect_byte(b':')?;
+                    self.skip_value()?;
+                    match self.peek() {
+                        Some(b',') => self.pos += 1,
+                        Some(b'}') => {
+                            self.pos += 1;
+                            return Ok(());
+                        }
+                        _ => return Err("expected ',' or '}' in JSON object".to_owned()),
+                    }
+                }
+            }
+            Some(b'[') => {
+                self.pos += 1;
+                if self.peek() == Some(b']') {
+                    self.pos += 1;
+                    return Ok(());
+                }
+                loop {
+                    self.skip_value()?;
+                    match self.peek() {
+                        Some(b',') => self.pos += 1,
+                        Some(b']') => {
+                            self.pos += 1;
+                            return Ok(());
+                        }
+                        _ => return Err("expected ',' or ']' in JSON array".to_owned()),
+                    }
+                }
+            }
+            Some(b't') if self.bytes[self.pos..].starts_with(b"true") => {
+                self.pos += 4;
+                Ok(())
+            }
+            Some(b'f') if self.bytes[self.pos..].starts_with(b"false") => {
+                self.pos += 5;
+                Ok(())
+            }
+            Some(b'n') if self.bytes[self.pos..].starts_with(b"null") => {
+                self.pos += 4;
+                Ok(())
+            }
+            _ => {
+                self.parse_number()?;
+                Ok(())
+            }
+        }
+    }
+
+    fn parse_entry(&mut self) -> Result<(u16, String), String> {
+        self.expect_byte(b'{')?;
+        let mut number = None;
+        let mut code = None;
+        if self.peek() != Some(b'}') {
+            loop {
+                let key = self.parse_string()?;
+                self.expect_byte(b':')?;
+                match key.as_str() {
+                    "number" => {
+                        let raw = self.parse_number()?;
+                        let parsed = raw
+                            .parse::<u16>()
+                            .map_err(|_| format!("invalid diagnostic number {raw}"))?;
+                        if number.replace(parsed).is_some() {
+                            return Err("duplicate number key".to_owned());
+                        }
+                    }
+                    "code" => {
+                        let val = self.parse_string()?;
+                        if code.replace(val).is_some() {
+                            return Err("duplicate code key".to_owned());
+                        }
+                    }
+                    _ => self.skip_value()?,
+                }
+                match self.peek() {
+                    Some(b',') => self.pos += 1,
+                    Some(b'}') => break,
+                    _ => return Err("expected ',' or '}' in diagnostic entry".to_owned()),
+                }
+            }
+        }
+        self.expect_byte(b'}')?;
+        Ok((
+            number.ok_or_else(|| "missing number in diagnostic entry".to_owned())?,
+            code.ok_or_else(|| "missing code in diagnostic entry".to_owned())?,
+        ))
+    }
+}
+
+fn parse_diagnostics_json(src: &str) -> Result<Vec<(u16, String)>, String> {
+    let mut parser = DiagnosticsJson {
+        bytes: src.as_bytes(),
+        pos: 0,
+    };
+    parser.expect_byte(b'[')?;
+    let mut entries = Vec::new();
+    if parser.peek() != Some(b']') {
+        loop {
+            entries.push(parser.parse_entry()?);
+            match parser.peek() {
+                Some(b',') => parser.pos += 1,
+                Some(b']') => break,
+                _ => return Err("expected ',' or ']' in diagnostics array".to_owned()),
+            }
+        }
+    }
+    parser.expect_byte(b']')?;
+    parser.skip_ws();
+    if parser.pos != parser.bytes.len() {
+        return Err(format!("trailing bytes after JSON array at {}", parser.pos));
+    }
+    Ok(entries)
+}
+
 /// The declared error numbers are the diagnostics file's rows, row for row, in the contract's order: append,
 /// open, retention, shift, rotation rename (core's disk lane raises these numbers; engine `export/disk_faults.rs`).
 #[test]
 fn the_declared_error_numbers_are_the_diagnostics_file_and_the_contracts() {
     const FILE: &str = include_str!("../../../docs/diagnostics.json");
-    let numbers: Vec<u16> = FILE
-        .lines()
-        .filter_map(|l| l.trim().strip_prefix("\"number\": "))
-        .map(|n| n.trim_end_matches(',').parse().expect("a number"))
-        .collect();
+    let entries = parse_diagnostics_json(FILE).expect("valid diagnostics.json");
+    let numbers: Vec<u16> = entries.iter().map(|(n, _)| *n).collect();
     assert_eq!(
         numbers,
         crate::ERRORS,
@@ -47,11 +295,7 @@ fn the_declared_error_numbers_are_the_diagnostics_file_and_the_contracts() {
         &[7073, 7074, 7075, 7076, 7077],
         "D_ERRORS against the contract"
     );
-    let codes: Vec<&str> = FILE
-        .lines()
-        .filter_map(|l| l.trim().strip_prefix("\"code\": "))
-        .map(|c| c.trim_end_matches(',').trim_matches('"'))
-        .collect();
+    let codes: Vec<&str> = entries.iter().map(|(_, c)| c.as_str()).collect();
     let expected_codes: Vec<String> = crate::ERRORS
         .iter()
         .map(|n| format!("BUSBAR-busbar-export-file-{n}"))
@@ -60,6 +304,14 @@ fn the_declared_error_numbers_are_the_diagnostics_file_and_the_contracts() {
         codes, expected_codes,
         "docs/diagnostics.json codes against BUSBAR-busbar-export-file-<number>"
     );
+
+    let compact: String = FILE.lines().map(str::trim).collect();
+    assert_eq!(
+        parse_diagnostics_json(&compact).expect("compact diagnostics.json"),
+        entries
+    );
+    let truncated = FILE.rsplit_once(']').expect("closing bracket").0;
+    assert!(parse_diagnostics_json(truncated).is_err());
 }
 
 #[test]

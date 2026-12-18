@@ -13,7 +13,7 @@ Thanks for your interest in improving `busbar-export-file`.
 ## Layout
 
 Every busbar plugin repo has the same skeleton. This one is a two-crate Cargo workspace: `export-file/` holds the plugin's logic and `export-file-plugin/` is the thin `cdylib` that packages it as a droppable `kind: export` plugin. busbar itself is a git dependency
-pinned to the commit in `.busbar-ref`. The CI, release, dependency and lint configuration
+tracking the `.busbar-ref` tag (`engine-green`), with the exact resolved SDK commit hash recorded in `Cargo.lock`. The CI, release, dependency and lint configuration
 are rendered by `busbar-release plugin heal` from the fleet template (example-private/busbar-release
 `template/`), [busbar's plugin registry](https://github.com/GetBusbar/busbar/blob/main/plugins.yaml)
 and busbar's dependency policy (`fleet/deps.toml` and the root `[workspace.dependencies]`
@@ -21,7 +21,7 @@ at the pin); change them there, not here.
 
 ## This repo tests itself against busbar
 
-Internal CI tests against the commit in `.busbar-ref`. It runs formatting, strict Clippy,
+Internal CI tests against the SDK revision pinned in `Cargo.lock` (matching the `.busbar-ref` tag). It runs formatting, strict Clippy,
 dependency checks and this repository's ordinary Rust tests. CI separately builds the dropped-in
 library and runs `busbar-plugin-conformance` (busbar-release's runner, crate `crates/busbar-release-plugin-conformance`) over it with `testing/conformance/cases.toml`.
 
