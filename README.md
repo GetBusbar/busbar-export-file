@@ -127,7 +127,7 @@ cargo test --workspace --locked
 ```
 
 Unit tests cover settings-handle parsing, the settings schema, describe output, open/custody and the
-diagnostics catalogue. Wire golden tests in `export-file-plugin/tests/` replay delivery over every stream id
+diagnostics catalogue. Wire golden tests in `export-file-plugin/tests/` replay delivery over selected valid and invalid stream identifiers
 with empty and nonempty batches against a recorded golden. Plugin conformance cases
 (describe items, open, export and migration) are in
 [`testing/conformance/cases.toml`](testing/conformance/cases.toml). No live backend is needed.

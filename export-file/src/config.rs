@@ -19,13 +19,13 @@ pub(crate) fn dest(bag: &[u8]) -> Result<u32, Fail> {
 }
 
 /// `{"$dest": n}` and nothing else, read as bytes so the image links no JSON library for one handle: the three
-/// tokens, `n` as plain digits (no sign, fraction, exponent or leading zero) within `SCHEMA`'s
-/// 1..=65535, the closing brace, and only JSON's own white space around them.
+/// tokens (matching any valid JSON encoding of the `"$dest"` member name, including `\uXXXX` escapes), `n` as
+/// plain digits (no sign, fraction, exponent or leading zero) within `SCHEMA`'s 1..=65535, the closing brace, and
+/// only JSON's own white space around them.
 fn read(bag: &[u8]) -> Option<u32> {
-    let mut rest = bag;
-    for token in [&b"{"[..], br#""$dest""#, b":"] {
-        rest = spaces(rest).strip_prefix(token)?;
-    }
+    let rest = spaces(bag).strip_prefix(b"{")?;
+    let rest = strip_dest_key(spaces(rest))?;
+    let rest = spaces(rest).strip_prefix(b":")?;
     // A JSON integer has no leading zero and 0 is not a handle, so `n` never starts with `0`.
     let [first @ b'1'..=b'9', tail @ ..] = spaces(rest) else {
         return None;
@@ -38,6 +38,49 @@ fn read(bag: &[u8]) -> Option<u32> {
     }
     let tail = spaces(rest).strip_prefix(b"}")?;
     spaces(tail).is_empty().then_some(u32::from(n))
+}
+
+/// Match a JSON string literal whose decoded value is `"$dest"`, returning the slice past the closing quote.
+fn strip_dest_key(rest: &[u8]) -> Option<&[u8]> {
+    const TARGET: &[u8] = b"$dest";
+    let mut rest = rest.strip_prefix(b"\"")?;
+    let mut idx = 0usize;
+    loop {
+        match rest {
+            [b'"', after @ ..] => return (idx == TARGET.len()).then_some(after),
+            [b'\\', b'u', h0, h1, h2, h3, after @ ..] => {
+                let code = hex4([*h0, *h1, *h2, *h3])?;
+                if u8::try_from(code).ok() != TARGET.get(idx).copied() {
+                    return None;
+                }
+                idx += 1;
+                rest = after;
+            }
+            [b'\\', ..] => return None,
+            [b, after @ ..] if *b >= 0x20 => {
+                if TARGET.get(idx).copied() != Some(*b) {
+                    return None;
+                }
+                idx += 1;
+                rest = after;
+            }
+            _ => return None,
+        }
+    }
+}
+
+fn hex4(digits: [u8; 4]) -> Option<u16> {
+    let mut val = 0u16;
+    for d in digits {
+        let nibble = match d {
+            b'0'..=b'9' => d - b'0',
+            b'a'..=b'f' => d - b'a' + 10,
+            b'A'..=b'F' => d - b'A' + 10,
+            _ => return None,
+        };
+        val = (val << 4) | u16::from(nibble);
+    }
+    Some(val)
 }
 
 /// `bytes` past its leading JSON white space.
