@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The plugin's wire, byte for byte: the golden transcript (`wire_golden.txt`) of every crossing core makes into this
-//! image (describe, check, open, every deliver, render and confirm, every refusal) was recorded from the image before
-//! its port to the typed interface, and the image must answer exactly it. A changed byte fails here with the transcript.
+//! Golden wire transcript test comparing every plugin crossing against `wire_golden.txt`.
 
 mod golden;
 
 use golden::Deliver;
 
-/// The settings the sink is opened with: bound, legacy-shaped and invalid.
 const SETTINGS: [&[u8]; 14] = [
     br#"{"$dest":1}"#,
     br#"{"$dest":7}"#,
@@ -27,10 +24,8 @@ const SETTINGS: [&[u8]; 14] = [
     b"[7]",
 ];
 
-/// Every stream id, in and out of the declared set, and one past the dense space.
 const STREAMS: [u32; 11] = [0, 1, 2, 3, 4, 5, 6, 9, 10, 100, 0x100];
 
-/// Each deliver's batch: empty, and three lines (the last one empty).
 const BATCHES: [&[&[u8]]; 2] = [&[], &[b"one", b"two", b""]];
 
 #[test]

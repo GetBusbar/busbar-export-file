@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! What the sink declares: its error numbers are the diagnostics file's rows, its schema admits only a bound
-//! destination handle, and `open` / `check` / `describe` uphold that contract. The answers `deliver` writes
-//! are held by the wire golden (`tests/wire_golden.rs`).
+//! Tests for `FileSink` metadata, schema, `open`, `check`, and `describe`.
 
 use busbar_plugin_sdk::host::{Host, HostFns};
 use busbar_plugin_sdk::typed::refused::R_CONFIG;
@@ -278,8 +276,6 @@ fn parse_diagnostics_json(src: &str) -> Result<Vec<(u16, String)>, String> {
     Ok(entries)
 }
 
-/// The declared error numbers are the diagnostics file's rows, row for row, in the contract's order: append,
-/// open, retention, shift, rotation rename (core's disk lane raises these numbers; engine `export/disk_faults.rs`).
 #[test]
 fn the_declared_error_numbers_are_the_diagnostics_file_and_the_contracts() {
     const FILE: &str = include_str!("../../../docs/diagnostics.json");
