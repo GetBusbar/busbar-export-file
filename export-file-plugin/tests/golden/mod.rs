@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The wire golden recorder (test code; the engine's busbar-plugin-test `golden`, which this repository does not
-//! link): drives this plugin's linked image through its real entries, the crossings core makes, and records every
-//! answer byte for byte, one line per crossing: `<label> <status> <hex>`. Equal transcripts are identical wire bytes.
-//! NEEDs are answered by the caller (`answer`); each step is recorded.
+//! Wire golden recorder: drives a linked export plugin through its FFI crossings and logs `<label> <status> <hex>` per call.
 
 use std::fmt::Write as _;
 
@@ -17,7 +14,7 @@ use busbar_plugin_sdk::host_side::host_vt::{host, CryptoOut, HostCrypto, Req, St
 use busbar_plugin_sdk::records::{tag, Reply, Writer};
 use busbar_plugin_sdk::types::{Bytes, Call, Status};
 
-/// Answers every crypto call "unsupported": a transcript never depends on keys or randomness.
+// Stub host crypto so transcripts never depend on keys or randomness.
 struct NoCrypto;
 
 impl HostCrypto for NoCrypto {
@@ -37,7 +34,6 @@ impl HostCrypto for NoCrypto {
 
 static HOST: Host = host::<NoCrypto>();
 
-/// The host can grow the recorder's reusable buffer up to the 16 MiB reply cap.
 const MAX_OUT: usize = 16 << 20;
 
 struct Recorder {
@@ -46,7 +42,6 @@ struct Recorder {
 }
 
 impl Recorder {
-    /// Record one crossing. A NEED answer remains available until the next crossing.
     fn cross(&mut self, label: &str, f: impl FnOnce(&mut OutLease) -> Status) -> &[u8] {
         let mut lease =
             OutLease::new(std::mem::take(&mut self.buf), MAX_OUT).expect("an out lease");
@@ -66,7 +61,7 @@ impl Recorder {
     }
 }
 
-/// Replace only the per-run heap address in an open answer's INSTANCE record with zeros.
+// Zero the per-run heap handle in open's INSTANCE record so transcripts are deterministic.
 fn normalize_instance(bytes: &mut [u8]) {
     let mut at = 0;
     while let Some((rec_tag, len)) = record_head(bytes, at) {
@@ -80,14 +75,13 @@ fn normalize_instance(bytes: &mut [u8]) {
     }
 }
 
-/// The record head at `at` (tag u16, reserved u16, body length u32; native-endian): its tag and body length.
+// Native-endian record header: tag (u16), reserved (u16), body length (u32).
 fn record_head(bytes: &[u8], at: usize) -> Option<(u16, usize)> {
     let rec_tag = u16::from_ne_bytes(bytes.get(at..at + 2)?.try_into().ok()?);
     let len = u32::from_ne_bytes(bytes.get(at + 4..at + 8)?.try_into().ok()?);
     Some((rec_tag, usize::try_from(len).ok()?))
 }
 
-/// Describe, then check and open with `settings`, each recorded: the opened instance of kind `K`, if any.
 fn admit<K: Kind>(
     recorder: &mut Recorder,
     plugin: &'static LinkedPlugin,
@@ -113,7 +107,6 @@ fn admit<K: Kind>(
     inst
 }
 
-/// One async call over `bufs` and each NEED step after it (at most 16), every crossing recorded.
 fn chain<K: Kind>(
     recorder: &mut Recorder,
     label: &str,
@@ -150,8 +143,7 @@ fn chain<K: Kind>(
     }
 }
 
-/// One deliver core makes: stream, delivery id, attempt, and the batch's lines (sent as one TEXT record each, the
-/// line count stated as core states it).
+/// Parameters for one recorded `deliver` call.
 pub struct Deliver<'a> {
     pub stream: u32,
     pub delivery: u64,
@@ -159,9 +151,7 @@ pub struct Deliver<'a> {
     pub lines: &'a [&'a [u8]],
 }
 
-/// An export image's transcript: describe; check, then open, with `settings`; each of `delivers` (and its NEED steps,
-/// answered with `answer(need records)`); each `(scope, snapshot records)` of `renders`; each delivery id of
-/// `confirms`.
+/// Records an export plugin transcript across describe, check, open, deliver, render, and confirm.
 pub fn export(
     plugin: &'static LinkedPlugin,
     settings: &[u8],

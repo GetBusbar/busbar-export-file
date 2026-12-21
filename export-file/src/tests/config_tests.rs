@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 Busbar Inc and contributors
 
-//! The one settings shape this sink sees: the bag core bound, `{"$dest": n}` (IF §12.7). The operator's own
-//! `path`, `rotate_mb` and `keep` are core's `DestDef`; none of them ever reaches the plugin.
+//! Tests for bound destination handle parsing (`{"$dest": n}`).
 
 use busbar_plugin_sdk::fail::refused::R_CONFIG;
 use busbar_plugin_sdk::types::Status;
@@ -13,7 +12,6 @@ use crate::config::dest;
 fn a_bound_destination_is_read() {
     assert_eq!(dest(br#"{"$dest": 1}"#).unwrap(), 1);
     assert_eq!(dest(br#"{"$dest":65535}"#).unwrap(), 65_535);
-    // JSON's own white space, anywhere it may stand.
     assert_eq!(dest(b" \t\r\n{ \"$dest\" \n:\t7 }\r\n").unwrap(), 7);
 }
 
@@ -38,14 +36,12 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         br#"{"$dest": -1}"#,
         br#"{"$dest": "3"}"#,
         br#"{"$dest": 1.5}"#,
-        // not a plain JSON integer in range: a leading zero, a sign, a fraction, an exponent, too long
         br#"{"$dest": 01}"#,
         br#"{"$dest": +1}"#,
         br#"{"$dest": 1.0}"#,
         br#"{"$dest": 1e0}"#,
         br#"{"$dest": 99999999999999999999}"#,
         br#"{"$dest": }"#,
-        // not one whole object: cut short, bytes after it, a second member, white space JSON does not have
         br#"{"$dest": 1"#,
         br#"{"$dest": 1} x"#,
         br#"{"$dest": 1}{"$dest": 1}"#,
@@ -55,9 +51,7 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         br#"{"\u0024dest_extra": 1}"#,
         br#"{"\u002zdest": 1}"#,
         br#"{"$DEST": 1}"#,
-        // an operator bag core never bound: the path must not reach the plugin
         br#"{"path": "/var/log/busbar/requests.jsonl"}"#,
-        // a bound handle with another key beside it
         br#"{"$dest": 1, "path": "/x"}"#,
         br#"[1]"#,
         b"not json",
