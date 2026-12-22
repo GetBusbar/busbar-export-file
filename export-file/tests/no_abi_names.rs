@@ -220,3 +220,23 @@ fn raw_identifiers_do_not_hide_following_wire_paths() {
     let raw_mod = scan("use busbar_plugin_sdk::r#records::Reply;\n");
     assert_eq!(raw_mod.len(), 1, "{raw_mod:?}");
 }
+
+#[test]
+fn imports_that_hide_a_wire_path_are_reported() {
+    let missed: Vec<&str> = [
+        "use busbar_plugin_sdk as sdk; use sdk::records::Reply;",
+        "extern crate busbar_plugin_sdk as sdk;",
+        "use busbar_plugin_sdk::{self as sdk};",
+        "use busbar_plugin_sdk::*;",
+        "use busbar_plugin_sdk::export; fn f() { export::tag; }",
+        "use busbar_plugin_sdk::export as e;",
+        "use busbar_plugin_sdk::{typed::Ctx, export as e};",
+        "use busbar_plugin_sdk::export::{self};",
+        "use busbar_plugin_sdk::export::{self as e};",
+        "use busbar_plugin_sdk::export::*;",
+    ]
+    .into_iter()
+    .filter(|src| scan(src).is_empty())
+    .collect();
+    assert!(missed.is_empty(), "not reported:\n{}", missed.join("\n"));
+}
