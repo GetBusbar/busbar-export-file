@@ -32,15 +32,25 @@ enum Tok {
     Open,
     Close,
     Comma,
+    Star,
+    Bang,
 }
 
 fn scan(src: &str) -> Vec<(usize, String)> {
     let toks = tokens(src);
     let mut found = Vec::new();
     for i in 0..toks.len() {
-        if toks[i].1 == Tok::Word(ROOT.into()) && toks.get(i + 1).is_some_and(|t| t.1 == Tok::Path)
-        {
-            walk_tree(&toks, i + 2, &mut vec![ROOT.to_owned()], &mut found);
+        if toks[i].1 != Tok::Word(ROOT.into()) {
+            continue;
+        }
+        match toks.get(i + 1) {
+            Some((_, Tok::Path)) => {
+                walk_tree(&toks, i + 2, &mut vec![ROOT.to_owned()], &mut found);
+            }
+            Some((line, Tok::Word(word))) if word == "as" => {
+                found.push((*line, format!("{ROOT} as")));
+            }
+            _ => {}
         }
     }
     found
@@ -55,16 +65,28 @@ fn walk_tree(
     match toks.get(at) {
         Some((line, Tok::Word(seg))) => {
             prefix.push(seg.clone());
-            if banned(&prefix[1..]) {
+            let next = toks.get(at + 1).map(|t| &t.1);
+            let nested = next == Some(&Tok::Path);
+            // A macro shares its module's name (`export!`); calling it imports nothing.
+            let leaf = !nested && next != Some(&Tok::Bang);
+            if banned(&prefix[1..]) || (leaf && hides_wire(&prefix[1..])) {
                 found.push((*line, prefix.join("::")));
             }
-            let end = if toks.get(at + 1).is_some_and(|t| t.1 == Tok::Path) {
+            let end = if nested {
                 walk_tree(toks, at + 2, prefix, found)
             } else {
                 at + 1
             };
             prefix.pop();
             end
+        }
+        Some((line, Tok::Star)) => {
+            prefix.push("*".to_owned());
+            if hides_wire(&prefix[1..]) {
+                found.push((*line, prefix.join("::")));
+            }
+            prefix.pop();
+            at + 1
         }
         Some((_, Tok::Open)) => {
             let mut i = at + 1;
@@ -92,6 +114,18 @@ fn banned(path: &[String]) -> bool {
     }
 }
 
+/// Whether importing `path` lets a later path reach the wire without naming the SDK root: the root itself, a
+/// `PAIRS` parent module, or everything in either.
+fn hides_wire(path: &[String]) -> bool {
+    let whole = |seg: &str| matches!(seg, "self" | "*");
+    let parent = |seg: &str| PAIRS.iter().any(|(module, _)| *module == seg);
+    match path {
+        [only] => whole(only) || parent(only),
+        [module, last] => parent(module) && whole(last),
+        _ => false,
+    }
+}
+
 fn tokens(src: &str) -> Vec<(usize, Tok)> {
     let mut out = Vec::new();
     let (mut line, mut chars) = (1, src.chars().peekable());
@@ -113,6 +147,8 @@ fn tokens(src: &str) -> Vec<(usize, Tok)> {
             ('{', _, _) => out.push((line, Tok::Open)),
             ('}', _, _) => out.push((line, Tok::Close)),
             (',', _, _) => out.push((line, Tok::Comma)),
+            ('*', _, _) => out.push((line, Tok::Star)),
+            ('!', _, _) => out.push((line, Tok::Bang)),
             (c, _, _) if c.is_alphabetic() || c == '_' => {
                 let mut word = String::from(c);
                 while let Some(c) = chars.next_if(|c| c.is_alphanumeric() || *c == '_') {
@@ -219,4 +255,37 @@ fn raw_identifiers_do_not_hide_following_wire_paths() {
     assert_eq!(found.len(), 1, "{found:?}");
     let raw_mod = scan("use busbar_plugin_sdk::r#records::Reply;\n");
     assert_eq!(raw_mod.len(), 1, "{raw_mod:?}");
+}
+
+#[test]
+fn imports_that_hide_a_wire_path_are_reported() {
+    let missed: Vec<&str> = [
+        "use busbar_plugin_sdk as sdk; use sdk::records::Reply;",
+        "extern crate busbar_plugin_sdk as sdk;",
+        "use busbar_plugin_sdk::{self as sdk};",
+        "use busbar_plugin_sdk::*;",
+        "use busbar_plugin_sdk::export; fn f() { export::tag; }",
+        "use busbar_plugin_sdk::export as e;",
+        "use busbar_plugin_sdk::{typed::Ctx, export as e};",
+        "use busbar_plugin_sdk::export::{self};",
+        "use busbar_plugin_sdk::export::{self as e};",
+        "use busbar_plugin_sdk::export::*;",
+    ]
+    .into_iter()
+    .filter(|src| scan(src).is_empty())
+    .collect();
+    assert!(missed.is_empty(), "not reported:\n{}", missed.join("\n"));
+}
+
+#[test]
+fn macro_calls_and_typed_imports_are_not_reported() {
+    for src in [
+        "busbar_plugin_sdk::export!(busbar_export_file::PLUGIN);",
+        "busbar_plugin_sdk::typed_plugin!(Export, FileSink);",
+        "use busbar_plugin_sdk::typed::export::{Custody, Stream};",
+        "use busbar_plugin_sdk::typed::{export, Ctx};",
+    ] {
+        let found = scan(src);
+        assert!(found.is_empty(), "{src}: {found:?}");
+    }
 }

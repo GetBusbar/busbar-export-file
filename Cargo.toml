@@ -10,8 +10,9 @@
 # One repo per plugin, every repo a twin: this workspace is exactly two crates, the logic (the rlib a
 # busbar build links) and the thin cdylib that packages it as a droppable `kind: export` plugin
 # (crate `busbar-export-file-plugin`). Its runtime busbar dependency is busbar-plugin-sdk; there is no busbar
-# dev-dependency (conformance runs from testing/conformance/cases.toml). All Git dependencies on
-# GetBusbar/busbar at the pin in `.busbar-ref`; no sibling-checkout path dependency ships in any manifest.
+# dev-dependency (conformance runs from testing/conformance/cases.toml). The busbar-plugin-sdk row names the engine
+# by the tag in `.busbar-ref` (the moving tag `engine-green`); the exact commit is the one recorded in Cargo.lock,
+# so builds use `--locked`. No sibling-checkout path dependency ships in any manifest.
 #
 # THIRD-PARTY VERSIONS ARE THE FLEET'S, NOT THIS REPO'S. The table below is busbar's own root
 # `[workspace.dependencies]` (third-party rows) at busbar 767e236d8b98e04805366b11dac31446d7723dba, followed by the plugin-only rows
@@ -65,7 +66,7 @@ large_futures = "deny"
 
 [workspace.dependencies]
 # Shared SDK source candidate; exact producer/artifact qualification is coordinated separately.
-busbar-plugin-sdk = { git = "https://github.com/GetBusbar/busbar.git", rev = "4c14fdd616a597cfb607fb93d5a5214b32b0583c", version = "=1.6.0-rc.2" }
+busbar-plugin-sdk = { git = "https://github.com/GetBusbar/busbar.git", rev = "78b746973103cad7b7053e82772a7e88e3cc7776", version = "=1.6.0-rc.2" }
 # busbar's root [workspace.dependencies], third-party rows, at 767e236d8b98e04805366b11dac31446d7723dba
 arc-swap = "1"
 async-trait = "0.1"
