@@ -14,7 +14,8 @@ use busbar_plugin_sdk::typed::{refused::R_INVALID, Ctx, Describe, Fail, Full, Pl
 mod config;
 
 /// Declared diagnostic numbers (append, open, retention, archive shift, live-file rename) in ascending order.
-/// Contract with core's disk lane (`export/disk_faults.rs`); never renumber.
+/// Contract with core's `busbar-contract/src/services/codes.rs` (`DISK_FAULT_APPEND` to `DISK_FAULT_RENAME`);
+/// never renumber.
 pub const ERRORS: &[u16] = &[7073, 7074, 7075, 7076, 7077];
 
 const SCHEMA: &str = r#"{"type":"object","required":["$dest"],"properties":{"$dest":{"type":"integer","minimum":1,"maximum":65535}},"additionalProperties":false}"#;

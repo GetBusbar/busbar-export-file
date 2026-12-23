@@ -48,6 +48,12 @@ fn anything_but_one_in_range_handle_is_refused_as_config() {
         br#"{"$dest": 1, "$dest": 2}"#,
         b"\x0c{\"$dest\": 1}",
         b"{\"$dest\":\xc2\xa01}",
+        // a proper prefix of the key, down to the empty key
+        br#"{"": 1}"#,
+        br#"{"$": 1}"#,
+        br#"{"$des": 1}"#,
+        // U+0124: its low byte is `$`, so a truncating read would take it for the key's first byte
+        br#"{"\u0124dest": 1}"#,
         br#"{"\u0024dest_extra": 1}"#,
         br#"{"\u002zdest": 1}"#,
         br#"{"$DEST": 1}"#,
